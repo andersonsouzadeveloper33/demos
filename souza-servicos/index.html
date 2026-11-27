@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Souza Serviços – Jardinagem, Roçada e Corte de Grama</title>
+<meta name="description" content="Roçada de terrenos e quintais, jardinagem e corte de grama em chácaras, sítios, condomínios e residências. Orçamento pelo WhatsApp (16) 99208-5046.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,800;1,900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --verde:#2e7d1e; --verde-esc:#1d5512; --lima:#7cc142; --noite:#0f1c13; --noite2:#16271b;
+  --creme:#f6f8f2; --texto:#1f2a22; --cinza:#5b665e; --raio:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;color:var(--texto);background:var(--creme);line-height:1.6;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+h1,h2,h3,.brand{font-family:Montserrat,sans-serif}
+.btn{display:inline-flex;align-items:center;gap:10px;font-family:Montserrat,sans-serif;font-weight:700;font-size:1rem;padding:15px 26px;border-radius:999px;transition:transform .15s,box-shadow .15s,background .15s;cursor:pointer;border:0}
+.btn:hover{transform:translateY(-2px)}
+.btn-wa{background:var(--lima);color:var(--noite);box-shadow:0 10px 24px -10px rgba(124,193,66,.8)}
+.btn-wa:hover{background:#8fd352}
+.btn-ghost{border:2px solid rgba(255,255,255,.35);color:#fff}
+.btn-ghost:hover{border-color:#fff}
+.ico{width:22px;height:22px;flex:none}
+
+/* topo */
+header{position:absolute;inset:0 0 auto;z-index:5;padding:18px 0}
+header .wrap{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px;color:#fff}
+.brand svg{width:44px;height:44px}
+.brand b{display:block;font-weight:800;font-size:1.35rem;letter-spacing:.02em;line-height:1}
+.brand small{display:block;font-weight:600;font-size:.72rem;letter-spacing:.28em;color:var(--lima);margin-top:3px}
+.top-wa{font-family:Montserrat;font-weight:700;font-size:.9rem;color:#fff;border:1.5px solid rgba(255,255,255,.4);padding:9px 16px;border-radius:999px;display:flex;gap:8px;align-items:center}
+.top-wa:hover{border-color:var(--lima)}
+@media (max-width:560px){.top-wa span{display:none}.top-wa{padding:9px}}
+
+/* hero */
+.hero{position:relative;min-height:100svh;display:flex;align-items:center;color:#fff;overflow:hidden;background:var(--noite)}
+.hero-img{position:absolute;inset:0;background:url(img/hero.jpg) 70% 30%/cover no-repeat}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,22,12,.95) 0%,rgba(10,22,12,.82) 45%,rgba(10,22,12,.25) 100%)}
+.hero .wrap{position:relative;z-index:2;padding:120px 0 80px}
+.tag{display:inline-block;font-family:Montserrat;font-weight:700;font-size:.75rem;letter-spacing:.22em;text-transform:uppercase;color:var(--lima);margin-bottom:18px}
+.hero h1{font-size:clamp(2.3rem,6vw,4.2rem);line-height:1.05;font-weight:800;max-width:640px}
+.hero h1 em{display:block;font-style:italic;font-weight:900;color:var(--lima)}
+.hero p{font-size:1.12rem;color:#dfe8dc;max-width:520px;margin:22px 0 32px}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.selo{margin-top:40px;display:inline-flex;align-items:center;gap:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(6px);padding:12px 18px;border-radius:14px;font-family:Montserrat;font-weight:700;font-size:.95rem}
+.selo svg{width:28px;height:28px;color:var(--lima)}
+@media (min-width:761px){
+  .hero-img{left:44%;background-position:center 25%}
+  .hero::after{background:linear-gradient(90deg,var(--noite) 0%,var(--noite) 44%,rgba(15,28,19,.55) 52%,rgba(15,28,19,0) 70%)}
+}
+@media (max-width:760px){
+  .hero::after{background:linear-gradient(180deg,rgba(10,22,12,.55) 0%,rgba(10,22,12,.85) 55%,rgba(10,22,12,.97) 100%)}
+  .hero{align-items:flex-end}
+  .hero .wrap{padding:140px 0 56px}
+}
+
+/* faixa de atendimento */
+.faixa{background:var(--verde);color:#fff}
+.faixa .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:center;align-items:center;padding:18px 0;font-family:Montserrat;font-weight:700;font-size:.95rem}
+.faixa span{display:flex;align-items:center;gap:8px}
+.faixa span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lima)}
+.faixa .lbl{font-weight:600;opacity:.85}
+.faixa .lbl::before{display:none}
+
+/* seções */
+section.bloco{padding:90px 0}
+.titulo{text-align:center;max-width:640px;margin:0 auto 50px}
+.titulo .tag{color:var(--verde)}
+.titulo h2{font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.15;font-weight:800;color:var(--noite)}
+.titulo p{color:var(--cinza);margin-top:12px;font-size:1.05rem}
+
+.servicos{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.card{background:#fff;border-radius:var(--raio);overflow:hidden;box-shadow:0 14px 40px -24px rgba(15,28,19,.35);display:flex;flex-direction:column;transition:transform .2s}
+.card:hover{transform:translateY(-4px)}
+.card .foto{aspect-ratio:16/10;background-size:cover;background-position:center}
+.card .txt{padding:24px 24px 28px;display:flex;flex-direction:column;flex:1}
+.card .icone{width:46px;height:46px;border-radius:12px;background:#ecf5e4;color:var(--verde);display:grid;place-items:center;margin:-48px 0 14px;position:relative;box-shadow:0 0 0 5px #fff}
+.card .icone svg{width:26px;height:26px}
+.card h3{font-size:1.25rem;font-weight:800;color:var(--noite);margin-bottom:8px}
+.card p{color:var(--cinza);flex:1}
+.card a{margin-top:18px;font-family:Montserrat;font-weight:700;color:var(--verde);display:inline-flex;gap:6px;align-items:center}
+.card a:hover{color:var(--verde-esc)}
+@media (max-width:860px){.servicos{grid-template-columns:1fr;max-width:480px;margin-inline:auto}}
+
+/* onde atende */
+.onde{background:var(--noite);color:#fff}
+.onde .titulo h2{color:#fff}.onde .titulo p{color:#b8c6b6}.onde .titulo .tag{color:var(--lima)}
+.locais{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.local{background:var(--noite2);border:1px solid rgba(255,255,255,.08);border-radius:var(--raio);padding:28px 22px;text-align:center}
+.local svg{width:40px;height:40px;color:var(--lima);margin:0 auto 14px}
+.local h3{font-size:1.1rem;font-weight:800}
+.local p{color:#a9b8a7;font-size:.92rem;margin-top:6px}
+@media (max-width:860px){.locais{grid-template-columns:repeat(2,1fr)}}
+
+/* como funciona */
+.passos{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;counter-reset:p}
+.passo{position:relative;background:#fff;border-radius:var(--raio);padding:34px 26px 28px;box-shadow:0 14px 40px -28px rgba(15,28,19,.35)}
+.passo::before{counter-increment:p;content:counter(p);position:absolute;top:-18px;left:26px;width:40px;height:40px;border-radius:50%;background:var(--verde);color:#fff;font-family:Montserrat;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 5px var(--creme)}
+.passo h3{font-size:1.1rem;font-weight:800;color:var(--noite);margin-bottom:6px}
+.passo p{color:var(--cinza)}
+@media (max-width:860px){.passos{grid-template-columns:1fr;gap:34px;max-width:480px;margin-inline:auto}}
+
+/* orçamento */
+.orc{background:linear-gradient(135deg,#eaf4e2,#f6f8f2)}
+.orc-box{display:grid;grid-template-columns:1fr 1.1fr;gap:40px;align-items:center}
+.orc-box .titulo{text-align:left;margin:0}
+.orc-box ul{list-style:none;margin-top:22px;display:grid;gap:10px}
+.orc-box li{display:flex;gap:10px;align-items:flex-start;color:var(--texto)}
+.orc-box li svg{width:22px;height:22px;color:var(--verde);flex:none;margin-top:2px}
+form{background:#fff;border-radius:22px;padding:30px;box-shadow:0 24px 60px -30px rgba(15,28,19,.4);display:grid;gap:16px}
+form h3{font-size:1.3rem;font-weight:800;color:var(--noite)}
+.campo label.rot{display:block;font-family:Montserrat;font-weight:700;font-size:.85rem;color:var(--noite);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips label{cursor:pointer;padding:9px 14px;border-radius:999px;border:1.5px solid #d5e2cd;font-size:.92rem;font-weight:500;transition:.15s;user-select:none}
+.chips label:hover{border-color:var(--lima)}
+.chips input:checked+label{background:var(--verde);border-color:var(--verde);color:#fff}
+.chips input:focus-visible+label{outline:2px solid var(--lima);outline-offset:2px}
+form input[type=text]{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid #d5e2cd;background:#fbfdf9}
+form input[type=text]:focus{outline:none;border-color:var(--verde)}
+form .btn{justify-content:center;width:100%;margin-top:4px}
+.dica{font-size:.85rem;color:var(--cinza);text-align:center}
+@media (max-width:860px){.orc-box{grid-template-columns:1fr}form{padding:24px 20px}}
+
+/* cta final */
+.cta{background:var(--verde-esc);color:#fff;text-align:center;position:relative;overflow:hidden}
+.cta::before{content:"";position:absolute;inset:0;background:url(img/grama.jpg) center/cover;opacity:.14}
+.cta .wrap{position:relative;padding:80px 0}
+.cta h2{font-size:clamp(1.8rem,4.5vw,2.8rem);font-weight:800;line-height:1.15}
+.cta h2 em{color:var(--lima);font-style:italic;font-weight:900}
+.cta p{color:#d7e6d2;margin:14px auto 28px;max-width:520px}
+.cta .fone{display:block;font-family:Montserrat;font-weight:800;font-size:clamp(1.6rem,5vw,2.3rem);margin-top:22px;letter-spacing:.02em}
+
+footer{background:var(--noite);color:#93a491;font-size:.88rem;padding:34px 0}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+footer .brand b{font-size:1.1rem}footer .brand svg{width:34px;height:34px}
+footer a:hover{color:#fff}
+
+/* flutuante */
+.float{position:fixed;right:18px;bottom:18px;z-index:20;width:60px;height:60px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 12px 28px -8px rgba(0,0,0,.45);transition:transform .15s}
+.float:hover{transform:scale(1.07)}
+.float svg{width:32px;height:32px;color:#fff}
+
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.reveal.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="logo" viewBox="0 0 64 64"><path d="M6 30 32 8l26 22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 26v30h38V26" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M20 55c1-9 3-15 7-20-2 7-2 13-1 20M30 55c0-11 2-20 6-27-1 9 0 18 1 27M39 55c1-8 4-13 8-16-3 5-4 10-4 16" fill="#7cc142"/></symbol>
+    <symbol id="wa" viewBox="0 0 24 24"><path fill="currentColor" d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 7c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.81 11.81 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.16-3.48-8.41"/></symbol>
+    <symbol id="ok" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".15"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="seta" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<header>
+  <div class="wrap">
+    <a href="#" class="brand" aria-label="Souza Serviços">
+      <svg style="color:#fff"><use href="#logo"/></svg>
+      <span><b>SOUZA</b><small>SERVIÇOS</small></span>
+    </a>
+    <a class="top-wa" href="#" data-wa="Ola! Vim pelo site da Souza Servicos e gostaria de um orcamento."><svg class="ico"><use href="#wa"/></svg><span>(16) 99208-5046</span></a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-img" role="img" aria-label="Profissional da Souza Serviços roçando a grama com roçadeira"></div>
+  <div class="wrap">
+    <span class="tag">Jardinagem e manutenção de áreas externas</span>
+    <h1>Seu espaço mais <em>limpo, bonito e bem cuidado!</em></h1>
+    <p>Roçada de terrenos e quintais, jardinagem e corte de grama para chácaras, sítios, condomínios e residências. Manda uma foto do local e receba seu orçamento pelo WhatsApp.</p>
+    <div class="ctas">
+      <a class="btn btn-wa" href="#" data-wa="Ola! Vim pelo site da Souza Servicos e gostaria de um orcamento."><svg class="ico"><use href="#wa"/></svg>Pedir orçamento</a>
+      <a class="btn btn-ghost" href="#servicos">Ver serviços</a>
+    </div>
+    <div class="selo"><svg><use href="#ok"/></svg>Serviço de alta qualidade</div>
+  </div>
+</section>
+
+<div class="faixa">
+  <div class="wrap">
+    <span class="lbl">Atendimento em:</span>
+    <span>Chácaras</span><span>Sítios</span><span>Condomínios</span><span>Residências</span>
+  </div>
+</div>
+
+<section class="bloco" id="servicos">
+  <div class="wrap">
+    <div class="titulo reveal">
+      <span class="tag">O que a gente faz</span>
+      <h2>Do mato alto ao jardim caprichado</h2>
+      <p>Três serviços para deixar sua área externa sempre em dia.</p>
+    </div>
+    <div class="servicos">
+      <article class="card reveal">
+        <div class="foto" style="background-image:url(img/rocada.jpg)" role="img" aria-label="Roçadeira cortando mato"></div>
+        <div class="txt">
+          <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20c1-5 2-9 4-12M9 20c0-6 1-10 3-14M14 20c0-5 1-8 3-11M19 20c0-3 .5-5 1.5-7"/></svg></div>
+          <h3>Roçadas</h3>
+          <p>Roçada de terrenos e quintais. Tiramos o mato alto e deixamos a área limpa, segura e com cara de cuidada.</p>
+          <a href="#" data-wa="Ola! Vim pelo site e gostaria de um orcamento de rocada.">Orçar roçada <svg class="ico" style="width:18px;height:18px"><use href="#seta"/></svg></a>
+        </div>
+      </article>
+      <article class="card reveal">
+        <div class="foto" style="background-image:url(img/jardim.jpg)" role="img" aria-label="Jardim com palmeira, folhagens e flores"></div>
+        <div class="txt">
+          <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7 8 4 4 4c0 5 3 8 8 8Z"/><path d="M12 14c0-4 3-7 8-7 0 4-3 7-8 7Z"/></svg></div>
+          <h3>Jardinagem</h3>
+          <p>Jardinagem e cuidados com o jardim, para manter canteiros, plantas e espaços verdes sempre bonitos.</p>
+          <a href="#" data-wa="Ola! Vim pelo site e gostaria de um orcamento de jardinagem.">Orçar jardinagem <svg class="ico" style="width:18px;height:18px"><use href="#seta"/></svg></a>
+        </div>
+      </article>
+      <article class="card reveal">
+        <div class="foto" style="background-image:url(img/grama.jpg)" role="img" aria-label="Cortador de grama em gramado"></div>
+        <div class="txt">
+          <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h12l3-9h3"/><circle cx="6" cy="18" r="2"/><circle cx="14" cy="18" r="2"/><path d="M3 15v-3h9"/></svg></div>
+          <h3>Corte de grama</h3>
+          <p>Corte de grama com acabamento, para o gramado ficar baixinho, uniforme e bonito de ver.</p>
+          <a href="#" data-wa="Ola! Vim pelo site e gostaria de um orcamento de corte de grama.">Orçar corte de grama <svg class="ico" style="width:18px;height:18px"><use href="#seta"/></svg></a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="bloco onde">
+  <div class="wrap">
+    <div class="titulo reveal">
+      <span class="tag">Onde atendemos</span>
+      <h2>Do quintal de casa à área comum do condomínio</h2>
+      <p>Serviço para espaços pequenos e grandes.</p>
+    </div>
+    <div class="locais">
+      <div class="local reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M10 21v-6h4v6"/></svg><h3>Residências</h3><p>Quintais, jardins e frentes de casa</p></div>
+      <div class="local reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="3" width="7" height="18"/><rect x="13" y="8" width="7" height="13"/><path d="M7 7h1M7 11h1M7 15h1M16 12h1M16 16h1"/></svg><h3>Condomínios</h3><p>Áreas comuns e jardins</p></div>
+      <div class="local reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 20h20"/><path d="M4 20v-7l5-4 5 4v7"/><path d="M17 20v-5a2.5 2.5 0 1 1 5 0"/><circle cx="19.5" cy="7" r="3"/></svg><h3>Chácaras</h3><p>Terrenos grandes e gramados</p></div>
+      <div class="local reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 22V12"/><path d="M12 12c-4 0-7-3-7-7 4 0 7 3 7 7Zm0 0c4 0 7-3 7-7-4 0-7 3-7 7Z"/><path d="M3 22h18"/></svg><h3>Sítios</h3><p>Roçada de áreas abertas</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="bloco">
+  <div class="wrap">
+    <div class="titulo reveal">
+      <span class="tag">Como funciona</span>
+      <h2>Orçamento simples, direto no WhatsApp</h2>
+    </div>
+    <div class="passos">
+      <div class="passo reveal"><h3>Conta o que precisa</h3><p>Diga o serviço e o tipo de local. Se puder, manda fotos da área: ajuda muito no orçamento.</p></div>
+      <div class="passo reveal"><h3>Recebe o orçamento</h3><p>Com as informações, você recebe o valor e a gente combina o melhor dia para o serviço.</p></div>
+      <div class="passo reveal"><h3>Espaço bem cuidado</h3><p>No dia combinado o serviço é feito e o seu espaço fica limpo, bonito e bem cuidado.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="bloco orc" id="orcamento">
+  <div class="wrap orc-box">
+    <div class="titulo reveal">
+      <span class="tag">Orçamento rápido</span>
+      <h2>Responda 3 perguntas e mande pelo WhatsApp</h2>
+      <p>A mensagem já vai prontinha, com tudo que precisamos para te passar o valor.</p>
+      <ul>
+        <li><svg><use href="#check"/></svg>Roçada, jardinagem ou corte de grama</li>
+        <li><svg><use href="#check"/></svg>Chácaras, sítios, condomínios e residências</li>
+        <li><svg><use href="#check"/></svg>Depois é só anexar as fotos do local na conversa</li>
+      </ul>
+    </div>
+    <form id="form" class="reveal" novalidate>
+      <h3>Pedir orçamento</h3>
+      <div class="campo">
+        <label class="rot">Qual serviço?</label>
+        <div class="chips">
+          <input type="checkbox" id="s1" name="serv" value="Rocada"><label for="s1">Roçada</label>
+          <input type="checkbox" id="s2" name="serv" value="Jardinagem"><label for="s2">Jardinagem</label>
+          <input type="checkbox" id="s3" name="serv" value="Corte de grama"><label for="s3">Corte de grama</label>
+        </div>
+      </div>
+      <div class="campo">
+        <label class="rot">Tipo de local</label>
+        <div class="chips">
+          <input type="radio" id="l1" name="local" value="Residencia"><label for="l1">Residência</label>
+          <input type="radio" id="l2" name="local" value="Condominio"><label for="l2">Condomínio</label>
+          <input type="radio" id="l3" name="local" value="Chacara"><label for="l3">Chácara</label>
+          <input type="radio" id="l4" name="local" value="Sitio"><label for="l4">Sítio</label>
+          <input type="radio" id="l5" name="local" value="Terreno"><label for="l5">Terreno</label>
+        </div>
+      </div>
+      <div class="campo">
+        <label class="rot" for="bairro">Bairro ou cidade</label>
+        <input type="text" id="bairro" placeholder="Ex.: Jardim Botânico">
+      </div>
+      <div class="campo">
+        <label class="rot" for="nome">Seu nome</label>
+        <input type="text" id="nome" placeholder="Como podemos te chamar?">
+      </div>
+      <button class="btn btn-wa" type="submit"><svg class="ico"><use href="#wa"/></svg>Enviar pelo WhatsApp</button>
+      <p class="dica">Você revisa a mensagem antes de enviar.</p>
+    </form>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap reveal">
+    <h2>Mato alto ou grama crescendo?<br><em>A gente resolve.</em></h2>
+    <p>Faça o seu orçamento pelo WhatsApp. É rápido e sem compromisso.</p>
+    <a class="btn btn-wa" href="#" data-wa="Ola! Vim pelo site da Souza Servicos e gostaria de um orcamento."><svg class="ico"><use href="#wa"/></svg>Chamar no WhatsApp</a>
+    <a class="fone" href="#" data-wa="Ola! Vim pelo site da Souza Servicos e gostaria de um orcamento.">(16) 99208-5046</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span class="brand"><svg style="color:#fff"><use href="#logo"/></svg><span><b>SOUZA</b><small>SERVIÇOS</small></span></span>
+    <span>Jardinagem e manutenção de áreas externas</span>
+    <span>Site desenvolvido por <a href="#">Zynor Labs</a></span>
+  </div>
+</footer>
+
+<a class="float" href="#" data-wa="Ola! Vim pelo site da Souza Servicos e gostaria de um orcamento." aria-label="Falar no WhatsApp"><svg><use href="#wa"/></svg></a>
+
+<script>
+const FONE = '5516992085046';
+const wa = t => 'https://wa.me/' + FONE + '?text=' + encodeURIComponent(t);
+document.querySelectorAll('[data-wa]').forEach(a => { a.href = wa(a.dataset.wa); a.target = '_blank'; a.rel = 'noopener'; });
+
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const serv = [...document.querySelectorAll('input[name=serv]:checked')].map(i => i.value);
+  const local = (document.querySelector('input[name=local]:checked') || {}).value;
+  const bairro = document.getElementById('bairro').value.trim();
+  const nome = document.getElementById('nome').value.trim();
+  let t = 'Ola! Vim pelo site da Souza Servicos e gostaria de um orcamento.\n\n';
+  t += 'Servico: ' + (serv.length ? serv.join(', ') : 'a definir') + '\n';
+  t += 'Local: ' + (local || 'a definir') + '\n';
+  if (bairro) t += 'Bairro/cidade: ' + bairro + '\n';
+  if (nome) t += 'Nome: ' + nome + '\n';
+  t += '\nVou enviar fotos da area em seguida.';
+  window.open(wa(t), '_blank');
+});
+
+const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('on'); io.unobserve(x.target); } }), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
