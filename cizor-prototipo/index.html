@@ -44,6 +44,15 @@ button{font-family:inherit;cursor:pointer;-webkit-appearance:none}
 .day{flex:none;width:58px;height:70px;border-radius:18px;border:1px solid #DDD7CA;background:#fff;color:var(--ink);transition:all .2s}.day.on{border-color:var(--p);background:var(--p);color:#fff;transform:translateY(-2px)}
 .seg{height:40px;border:none;border-radius:11px;font-size:14px;font-weight:500;background:transparent;color:var(--mut);transition:all .2s}.seg.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .slot{height:46px;border-radius:12px;font-size:14px;font-weight:500;border:1px solid #DDD7CA;background:#fff;color:var(--ink);transition:all .15s}.slot.on{border-color:var(--a);background:var(--a);color:#1B1405}
+.navb{border:none;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#6B7280;padding:6px 8px}.navb.on{color:var(--p);font-weight:600}
+.rowb{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:18px;border:1px solid var(--ln);background:#fff}
+.ri{width:40px;height:40px;border-radius:12px;background:#F3EFE6;display:flex;align-items:center;justify-content:center;flex:none}
+.ghost{height:44px;border-radius:12px;border:1px solid #DDD7CA;background:#fff;color:var(--ink);font-size:14px;font-weight:600}.ghost.on{border-color:var(--p);background:var(--p);color:#fff}
+.qa{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:18px;border:none;background:#fff;color:var(--p);box-shadow:0 8px 24px rgba(10,20,40,.10);font-size:12px;font-weight:600}
+.sw{width:46px;height:28px;border-radius:14px;background:#D8D2C5;position:relative;transition:background .2s;flex:none}.sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}.sw.on{background:var(--p)}.sw.on i{transform:translateX(18px)}
+.ob{height:58px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600;transition:all .15s}.ob.f{background:#fff;color:var(--ink);transform:scale(1.04)}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:40;background:#16181D;color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;white-space:nowrap;animation:toast 2.2s ease forwards}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,10px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .add{height:40px;padding:0 14px;border-radius:12px;font-size:13px;font-weight:600;border:1px solid var(--p);background:#fff;color:var(--p);transition:all .2s}.add.on{background:var(--p);color:#fff}
 </style>
 </head>
@@ -85,7 +94,32 @@ const TM = { manha: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:0
 const SHOW = [['Massagem', 'Relaxe depois do corte', 'c_masso_costas', 'Massagem'], ['Harmonização facial', 'CZR Estética', 'c_harm_facial', 'Estética'], ['Terapia capilar', 'Cuide do couro cabeludo', 'c_cap_detox', 'Capilar'], ['Podologia', 'Sala exclusiva', 'c_sala_podo', 'Podologia'], ['Sobrancelha', 'Design na linha', 'c_sobr_linha', 'Sobrancelha'], ['Coloração da barba', '10 min a mais', 'c_coloracao_barba', 'Coloração']];
 const GALLERY = [['c_salao', 'O salão'], ['c_cafe', 'Café'], ['c_alfaiataria', 'Alfaiataria'], ['c_sala_podo', 'Sala de podologia'], ['c_equipe', 'Nossa equipe'], ['c_fachada', 'Fachada']];
 
-let S = { screen: 'home', cat: 'Barba', svc: null, extras: [], sheet: false, prof: null, day: 0, period: 'tarde', time: null, booked: false };
+const HIST = [
+  { svc: 'barba', prof: 'p_cleber', data: '30/06/2026', hora: '10:00', status: 'Concluído' },
+  { svc: 'corte', prof: 'p_cleber', data: '23/07/2026', hora: '07:00', status: 'Cancelado' }
+];
+const PLANOS = [
+  { nome: 'Individual', desc: 'Para você manter o visual em dia', preco: null, pop: false },
+  { nome: 'Executivo', desc: 'Corte e barba com mais frequência', preco: null, pop: true },
+  { nome: 'Família', desc: 'Saldo compartilhado com quem você quiser', preco: null, pop: false }
+];
+const PARCEIROS = [
+  { nome: '[Parceiro 1]', tipo: 'Restaurante', cb: '10% de cashback', status: 'Disponível', img: 'c_cafe' },
+  { nome: '[Parceiro 2]', tipo: 'Moda masculina', cb: '15% de cashback', status: 'Disponível', img: 'c_alfaiataria' },
+  { nome: '[Parceiro 3]', tipo: 'Academia', cb: '1 mês com desconto', status: 'Esgotado', img: 'c_salao' }
+];
+const TRANS = [
+  { t: 'Recarga · Executivo', d: '02/12', v: 500, tipo: 'in' },
+  { t: 'Bônus da recarga', d: '02/12', v: 50, tipo: 'in' },
+  { t: 'Barba com Cleber', d: '30/11', v: -100, tipo: 'out' },
+  { t: 'Corte com Cleber', d: '15/11', v: -140, tipo: 'out' }
+];
+const brl = v => 'R$ ' + Math.abs(v).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+let S = { screen: 'login', cat: 'Barba', svc: null, extras: [], sheet: false, prof: null, day: 0, period: 'tarde', time: null, booked: false,
+  appts: [{ svc: 'corte', prof: 'p_cleber', data: 'Sex, 11/12', hora: '10:00', status: 'Confirmado' }], hist: HIST.slice(), agTab: 'prox', sheetX: null, cancelIdx: null, remIdx: null,
+  saldo: 310, economia: 85, recPlano: 'Executivo', recVal: 500, recOk: false, plano: 'Executivo', planoOk: false, voucher: null,
+  vales: [{ valor: 'R$ 150,00', de: 'Presente de [NOME]', code: 'PRESENTE-A1B2', status: 'Disponível', novo: false }], valeCode: '', aniv: false, notif: true, phone: '', loginStep: 'phone', toastMsg: null, toastN: 0 };
 let lastKey = '';
 const app = document.getElementById('app');
 const A = {
@@ -102,8 +136,38 @@ const A = {
   day: i => set({ day: i, time: null }),
   per: p => set({ period: p, time: null }),
   time: t => set({ time: t }),
-  go: s => set({ screen: s, sheet: false }),
-  finish: () => set({ screen: 'home', booked: true })
+  go: s => set({ screen: s, sheet: false, sheetX: null, voucher: null, recOk: false, planoOk: false }),
+  finish: () => {
+    const a = { svc: S.svc, prof: S.prof, data: DAYS[S.day][0] + ', ' + DAYS[S.day][1] + '/12', hora: S.time, status: 'Confirmado' };
+    const appts = S.appts.slice(); if (S.remIdx != null) appts[S.remIdx] = a; else appts.unshift(a);
+    set({ screen: 'home', booked: true, appts, remIdx: null });
+  },
+  tab: t => set({ screen: t, sheet: false, sheetX: null, voucher: null, recOk: false, planoOk: false }),
+  agTab: t => set({ agTab: t }),
+  sheetX: k => set({ sheetX: k }),
+  closeSheet: () => set({ sheetX: null }),
+  askCancel: i => set({ sheetX: 'cancel', cancelIdx: i }),
+  doCancel: () => { const a = S.appts[S.cancelIdx]; set({ appts: S.appts.filter((_, i) => i !== S.cancelIdx), hist: [Object.assign({}, a, { status: 'Cancelado' })].concat(S.hist), sheetX: null }); A.toast('Agendamento cancelado'); },
+  remarcar: i => { const a = S.appts[i]; set({ screen: 'horario', svc: a.svc, extras: [], prof: a.prof, time: null, remIdx: i }); },
+  again: (svc, prof) => set({ screen: 'horario', svc, extras: [], prof, time: null, remIdx: null }),
+  recPlano: p => set({ recPlano: p }),
+  recVal: v => { const el = document.getElementById('recInput'); if (el) el.value = ''; set({ recVal: v }); },
+  recConfirm: () => { const el = document.getElementById('recInput'); let v = S.recVal; if (el && el.value.trim()) { v = parseFloat(el.value.replace(/\./g, '').replace(',', '.')); if (!(v > 0)) return A.toast('Informe um valor válido'); } set({ recOk: true, saldo: S.saldo + v, recVal: v }); },
+  recDone: () => set({ screen: 'clube', recOk: false }),
+  plano: p => set({ plano: p }),
+  planoSend: () => set({ planoOk: true }),
+  planoDone: () => set({ screen: 'clube', planoOk: false }),
+  voucher: i => set({ voucher: i }),
+  voucherClose: () => set({ voucher: null }),
+  valeAsk: () => { const el = document.getElementById('valeInput'); const c = (el && el.value.trim().toUpperCase()) || ''; if (c.length < 4) return A.toast('Digite o código do vale'); set({ valeCode: c, sheetX: 'vale' }); },
+  valeDo: () => set({ sheetX: 'valeok', vales: [{ valor: '[VALOR]', de: 'Resgatado agora', code: S.valeCode, status: 'Novo', novo: true }].concat(S.vales) }),
+  anivOk: () => { set({ aniv: true, sheetX: null }); A.toast('Prontinho! Benefícios de aniversário ativos'); },
+  toggleNotif: () => set({ notif: !S.notif }),
+  logout: () => set({ screen: 'login', loginStep: 'phone', sheetX: null }),
+  sendCode: () => { const el = document.getElementById('phoneInput'); set({ phone: (el && el.value.trim()) || '', loginStep: 'otp' }); setTimeout(() => { const i = document.getElementById('otpInput'); if (i) i.focus(); }, 400); },
+  otpType: el => { const v = el.value.replace(/\D/g, '').slice(0, 6); el.value = v; document.querySelectorAll('#otpBoxes .ob').forEach((b, i) => { b.textContent = v[i] || ''; b.classList.toggle('f', !!v[i]); }); if (v.length === 6) setTimeout(() => set({ screen: 'home', loginStep: 'phone' }), 450); },
+  otpFill: () => { const el = document.getElementById('otpInput'); let n = 0; const code = '482913'; const t = setInterval(() => { el.value = code.slice(0, ++n); A.otpType(el); if (n >= 6) clearInterval(t); }, 110); },
+  toast: m => { S.toastMsg = m; S.toastN++; const old = app.querySelector('.toast'); if (old) old.remove(); const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; app.appendChild(d); setTimeout(() => d.remove(), 2300); }
 };
 function set(o) { S = Object.assign({}, S, o); render(); }
 
@@ -125,8 +189,9 @@ function profPhoto(size, extra) {
 function home() {
   const p = profInfo();
   const t = totals();
-  const nextCard = S.booked
-    ? `<div style="display:flex;gap:14px;align-items:center">${profPhoto(56)}<div style="flex:1"><div style="font-size:12px;color:var(--mut)">Seu próximo horário</div><div style="font-size:16px;font-weight:600;margin-top:2px">${DAYS[S.day][2]} · ${S.time}</div><div style="font-size:13px;color:var(--mut)">${SV[S.svc].nome} com ${p ? p[1] : 'primeiro disponível'}</div></div></div>`
+  const nx = S.appts[0];
+  const nextCard = nx
+    ? `<div style="display:flex;gap:14px;align-items:center">${photo(nx.prof || 'p_cleber', null, 56)}<div style="flex:1"><div style="font-size:12px;color:var(--mut)">Seu próximo horário</div><div style="font-size:16px;font-weight:600;margin-top:2px">${nx.data} · ${nx.hora}</div><div style="font-size:13px;color:var(--mut)">${SV[nx.svc].nome} com ${(PROFS.find(x => x[0] === nx.prof) || [0, 'primeiro disponível'])[1]}</div></div><button class="tap ghost" style="padding:0 14px" onclick="A.tab('agenda')">Ver</button></div>`
     : `<div style="display:flex;gap:14px;align-items:center">${photo('p_cleber', null, 56)}<div style="flex:1"><div style="font-size:12px;color:var(--mut)">Repetir seu último serviço</div><div style="font-size:16px;font-weight:600;margin-top:2px">Barba com Cleber</div><div style="font-size:13px;color:var(--mut)">30 min · R$ 100,00</div></div><button class="tap pri" onclick="A.repeat()" style="border:none;border-radius:12px;padding:12px 14px;font-size:13px;font-weight:600">Repetir</button></div>`;
   const stories = CATS.map(([c, img]) => `<button class="tap" onclick="A.cat('${c}')" style="border:none;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:68px"><span style="width:66px;height:66px;border-radius:50%;padding:3px;border:2px solid var(--a);display:block">${img ? `<img class="av" src="${IMG(img)}" alt="" style="width:100%;height:100%">` : `<span style="width:100%;height:100%;border-radius:50%;background:${bg};color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px" class="serif">${c[0]}</span>`}</span><span style="font-size:12px;color:#2A2E36">${c}</span></button>`).join('');
   const cards = SHOW.concat(SHOW).map(([title, sub, img, cat]) => `<button class="tap" onclick="A.cat('${cat}')" style="flex:none;border:none;padding:0;width:150px;height:196px;border-radius:18px;overflow:hidden;position:relative;background:#2A2E36;text-align:left"><img src="${IMG(img)}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><span style="position:absolute;left:0;right:0;bottom:0;padding:40px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff"><span style="display:block;font-size:14px;font-weight:600">${title}</span><span style="display:block;font-size:12px;opacity:.85;margin-top:2px">${sub}</span></span></button>`).join('');
@@ -137,13 +202,13 @@ function home() {
    <p style="margin:26px 0 2px;font-size:14px;color:rgba(255,255,255,.75)">Boa tarde,</p><h1 class="serif" style="margin:0;font-size:34px">Anderson</h1>
   </div></div>
   <div class="up d1" style="margin:-48px 16px 0;background:#fff;border-radius:20px;padding:16px;box-shadow:0 10px 30px rgba(10,20,40,.10)">${nextCard}</div>
-  <div class="up d2" style="padding:0 16px;margin-top:16px"><button class="tap btn gold" onclick="A.start()" style="height:56px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px">${ic.cal}Agendar horário</button></div>
+  <div class="up d2" style="padding:0 16px;margin-top:16px"><button class="tap btn gold" onclick="A.start()" style="height:56px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px">${ic.cal}Agendar horário</button>${nx ? `<button class="tap" onclick="A.repeat()" style="margin-top:8px;width:100%;border:none;background:transparent;font-size:14px;color:var(--p);font-weight:600;padding:8px">Repetir último: Barba com Cleber →</button>` : ''}</div>
   <div class="up d3" style="margin-top:28px"><h2 style="margin:0 20px 12px;font-size:17px;font-weight:600">Explore o Cízor</h2><div class="hs" style="display:flex;gap:14px;padding:0 20px">${stories}</div></div>
   <div class="up d4" style="margin-top:28px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin:0 20px 12px"><h2 style="margin:0;font-size:17px;font-weight:600">Você também vai gostar</h2><span style="font-size:12px;color:var(--mut)">Além do seu serviço</span></div>
    <div style="overflow:hidden;padding-left:20px"><div style="display:flex;gap:12px;width:max-content;animation:marquee 34s linear infinite">${cards}</div></div></div>
   <div class="up d5" style="margin-top:28px"><h2 style="margin:0 20px 12px;font-size:17px;font-weight:600">Por dentro do Cízor</h2><div class="hs" style="display:flex;gap:12px;padding:0 20px">${gal}</div></div>
  </div>
- <nav class="nav"><span class="on">${ic.home}Início</span><span>${ic.cal}Agenda</span><span>${ic.pin}Salão</span><span>${ic.user}Perfil</span></nav>`;
+ ${nav('home')}`;
 }
 
 function servico() {
@@ -221,21 +286,238 @@ function ok() {
   </div>`;
 }
 
+/* ---------- telas adicionais ---------- */
+const ic2 = {
+  chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>',
+  wallet: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/><path d="M6 6V5a2 2 0 0 1 2-2h9"/></svg>',
+  gift: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8S10.5 3 8 3.5 6.5 8 12 8zm0 0s1.5-5 4-4.5S17.5 8 12 8z"/></svg>',
+  tag: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/></svg>',
+  wa: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg>',
+  insta: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>',
+  fb: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg>',
+  map: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+  copy: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>',
+  starF: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6L3.3 9.2l6.1-.6z"/></svg>',
+  out: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>',
+  bell: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>',
+  cake: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21h16v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM4 16c2 1 4 1 5.3 0 1.4-1 3-1 4.4 0 1.3 1 3.3 1 5.3 0M12 11V7M12 4.5v.01"/></svg>',
+  edit: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  up: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  down: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+  crown: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>'
+};
+
+
+function nav(on) {
+  const it = [['home', 'Início', ic.home], ['agenda', 'Agenda', ic.cal], ['clube', 'Clube', ic2.crown], ['salao', 'Salão', ic.pin], ['perfil', 'Perfil', ic.user]];
+  return `<nav class="nav">${it.map(([k, l, i]) => `<button class="tap navb ${on === k ? 'on' : ''}" onclick="A.tab('${k}')">${i}<span>${l}</span></button>`).join('')}</nav>`;
+}
+function head(title, back, sub) {
+  return `<div style="padding:calc(18px + env(safe-area-inset-top)) 20px 0;display:flex;align-items:center;gap:12px">${back ? `<button class="back tap" aria-label="Voltar" onclick="${back}">${ic.back}</button>` : ''}</div>
+  <h1 class="serif up" style="margin:${back ? '18px' : '6px'} 20px ${sub ? '4px' : '16px'};font-size:32px;line-height:1.1">${title}</h1>${sub ? `<p class="up d1" style="margin:0 20px 16px;font-size:14px;color:var(--mut)">${sub}</p>` : ''}`;
+}
+function row(icon, title, sub, onclick, right) {
+  return `<button class="tap rowb" onclick="${onclick || ''}"><span class="ri">${icon}</span><span style="flex:1;text-align:left"><span style="display:block;font-size:15px;font-weight:600;color:var(--ink)">${title}</span>${sub ? `<span style="display:block;font-size:13px;color:var(--mut);margin-top:1px">${sub}</span>` : ''}</span>${right || `<span style="color:#A39C8C">${ic2.chev}</span>`}</button>`;
+}
+function sheetWrap(inner) {
+  return `<div class="fadeIn" onclick="A.closeSheet()" style="position:absolute;inset:0;background:rgba(10,14,22,.5);z-index:20"></div>
+  <div class="sheetIn" style="position:absolute;left:0;right:0;bottom:0;z-index:21;background:#fff;border-radius:28px 28px 0 0;padding:10px 20px max(24px,env(safe-area-inset-bottom))"><div style="width:40px;height:4px;border-radius:4px;background:#DAD5CA;margin:0 auto 16px"></div>${inner}</div>`;
+}
+function apptCard(a, i, upcoming) {
+  const v = SV[a.svc]; const p = PROFS.find(x => x[0] === a.prof);
+  const st = { 'Confirmado': ['#E3F2EA', '#1E6B43'], 'Concluído': ['#ECE8DF', '#4A4536'], 'Cancelado': ['#FBE9E7', '#A3321F'] }[a.status];
+  return `<div class="card up d${Math.min(i + 1, 5)}" style="padding:14px;margin-bottom:12px">
+   <div style="display:flex;gap:12px;align-items:center">
+    <img src="${IMG(v.img)}" alt="" style="width:62px;height:62px;border-radius:14px;object-fit:cover">
+    <div style="flex:1"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:600">${v.nome}</span><span style="font-size:11px;font-weight:600;padding:4px 8px;border-radius:8px;background:${st[0]};color:${st[1]}">${a.status}</span></div>
+    <div style="font-size:13px;color:var(--mut);margin-top:3px">${a.data} · ${a.hora}</div>
+    <div style="font-size:13px;color:var(--mut)">com ${p ? p[1] : 'o primeiro disponível'}</div></div>
+   </div>
+   ${upcoming ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="tap ghost" onclick="A.askCancel(${i})">Cancelar</button><button class="tap ghost on" onclick="A.remarcar(${i})">Remarcar</button></div>`
+   : `<button class="tap ghost on" style="width:100%;margin-top:12px" onclick="A.again('${a.svc}','${a.prof}')">Agendar de novo</button>`}
+  </div>`;
+}
+
+function agenda() {
+  const up = S.appts; const tab = S.agTab;
+  const list = tab === 'prox'
+    ? (up.length ? up.map((a, i) => apptCard(a, i, true)).join('') : `<div class="card up" style="padding:28px 20px;text-align:center"><div class="serif" style="font-size:22px">Nenhum horário marcado</div><p style="color:var(--mut);font-size:14px;margin:6px 0 16px">Que tal já deixar o próximo garantido?</p><button class="tap btn gold" onclick="A.start()">Agendar horário</button></div>`)
+    : S.hist.map((a, i) => apptCard(a, i, false)).join('');
+  let sh = '';
+  if (S.sheetX === 'cancel') {
+    const a = S.appts[S.cancelIdx];
+    sh = sheetWrap(`<h2 class="serif" style="margin:0 0 6px;font-size:26px">Cancelar este horário?</h2><p style="margin:0 0 18px;color:var(--mut);font-size:14px;line-height:1.5">${SV[a.svc].nome} · ${a.data} às ${a.hora}. Se mudar de ideia depois, é só agendar de novo.</p>
+      <button class="tap btn" onclick="A.doCancel()" style="background:#A3321F;color:#fff">Sim, cancelar</button><button class="tap" onclick="A.closeSheet()" style="margin-top:6px;width:100%;height:46px;border:none;background:transparent;font-size:15px;font-weight:600;color:var(--ink)">Manter horário</button>`);
+  }
+  return `<div class="scroll" style="padding-bottom:110px">${head('Sua agenda')}
+   <div class="up d1" style="margin:0 20px 16px;display:grid;grid-template-columns:1fr 1fr;background:#ECE8DF;border-radius:14px;padding:4px">
+    <button class="tap seg ${tab === 'prox' ? 'on' : ''}" onclick="A.agTab('prox')">Próximos${up.length ? ` (${up.length})` : ''}</button><button class="tap seg ${tab === 'hist' ? 'on' : ''}" onclick="A.agTab('hist')">Histórico</button></div>
+   <div style="padding:0 20px">${list}</div></div>${nav('agenda')}${sh}`;
+}
+
+function clube() {
+  const tr = TRANS.map(x => `<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0ECE4"><span style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${x.tipo === 'in' ? '#E3F2EA' : '#F3EFE6'};color:${x.tipo === 'in' ? '#1E6B43' : '#4A4536'}">${x.tipo === 'in' ? ic2.up : ic2.down}</span><span style="flex:1"><span style="display:block;font-size:14px;font-weight:500">${x.t}</span><span style="font-size:12px;color:var(--mut)">${x.d}</span></span><span style="font-size:14px;font-weight:600;color:${x.tipo === 'in' ? '#1E6B43' : 'var(--ink)'}">${x.tipo === 'in' ? '+' : '−'} ${brl(x.v)}</span></div>`).join('');
+  return `<div class="scroll" style="padding-bottom:110px">
+   <div class="up" style="position:relative;overflow:hidden;background:var(--p);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 20px 26px;border-radius:0 0 28px 28px">
+    <div style="position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:1px solid rgba(201,164,92,.35)"></div><div style="position:absolute;right:-20px;top:-20px;width:140px;height:140px;border-radius:50%;border:1px solid rgba(201,164,92,.25)"></div>
+    <div style="position:relative;display:flex;align-items:center;gap:8px;color:var(--a);font-size:13px;font-weight:600;letter-spacing:1.5px">${ic2.crown} CLUBE CÍZOR · EXECUTIVO</div>
+    <div style="position:relative;font-size:13px;opacity:.75;margin-top:22px">Saldo disponível</div>
+    <div class="serif" style="position:relative;font-size:44px;margin-top:2px" id="saldo">${brl(S.saldo)}</div>
+    <div style="position:relative;display:flex;gap:10px;margin-top:18px"><button class="tap btn gold" style="height:48px;flex:1" onclick="A.go('recarga')">Recarregar</button><button class="tap btn" style="height:48px;flex:1;background:rgba(255,255,255,.12);color:#fff" onclick="A.go('planos')">Ver planos</button></div>
+   </div>
+   <div class="up d1" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 20px 0">
+    <div class="card" style="padding:12px"><div style="font-size:11px;color:var(--mut)">Economizado</div><div style="font-size:17px;font-weight:600;margin-top:4px;color:#1E6B43">${brl(S.economia)}</div></div>
+    <div class="card" style="padding:12px"><div style="font-size:11px;color:var(--mut)">Visitas/mês</div><div style="font-size:17px;font-weight:600;margin-top:4px">[N]</div></div>
+    <div class="card" style="padding:12px"><div style="font-size:11px;color:var(--mut)">Válido até</div><div style="font-size:17px;font-weight:600;margin-top:4px">[DATA]</div></div>
+   </div>
+   <div class="up d2" style="margin:20px 20px 0;display:flex;flex-direction:column;gap:10px">
+    ${row(`<span style="color:var(--p)">${ic2.tag}</span>`, 'Cashback parceiros', 'Vouchers em estabelecimentos parceiros', "A.go('cashback')")}
+    ${row(`<span style="color:var(--p)">${ic2.gift}</span>`, 'Vale-presente', 'Resgate ou veja seus vales', "A.go('vale')")}
+   </div>
+   <div class="up d3 card" style="margin:20px 20px 0;padding:6px 16px 8px"><div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0 4px"><span style="font-size:16px;font-weight:600">Histórico</span><span style="font-size:12px;color:var(--mut)">Exemplo</span></div>${tr}</div>
+  </div>${nav('clube')}`;
+}
+
+function recarga() {
+  if (S.recOk) {
+    return `<div style="position:absolute;inset:0;padding:0 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--p);color:#fff">
+     <div style="width:104px;height:104px;border-radius:50%;background:var(--a);display:flex;align-items:center;justify-content:center;animation:pop .6s cubic-bezier(.2,.9,.3,1.3) both">${ic.check}</div>
+     <h1 class="serif up d2" style="margin:26px 0 6px;font-size:32px">Recarga feita</h1><p class="up d3" style="margin:0;opacity:.8">Seu novo saldo</p>
+     <div class="serif up d3" id="countup" data-to="${S.saldo}" style="font-size:48px;color:var(--a);margin-top:4px">${brl(S.saldo)}</div>
+     <button class="tap btn up d4" onclick="A.recDone()" style="margin-top:34px;background:#fff;color:var(--ink)">Voltar ao clube</button></div>`;
+  }
+  const planos = ['Individual', 'Executivo', 'Família'].map(p => `<button class="tap chip ${S.recPlano === p ? 'on' : ''}" onclick="A.recPlano('${p}')">${p}</button>`).join('');
+  const vals = [200, 500, 1000, 1500].map(v => `<button class="tap slot ${S.recVal === v ? 'on' : ''}" onclick="A.recVal(${v})">${brl(v).replace(',00', '')}</button>`).join('');
+  return `<div class="scroll" style="padding-bottom:140px">${head('Recarregar saldo', "A.go('clube')", 'Escolha o plano e o valor')}
+   <div class="up d1" style="padding:0 20px"><div style="font-size:13px;font-weight:600;color:var(--mut);margin-bottom:8px">Plano de recarga</div><div style="display:flex;gap:8px;flex-wrap:wrap">${planos}</div></div>
+   <div class="up d2" style="padding:22px 20px 0"><div style="font-size:13px;font-weight:600;color:var(--mut);margin-bottom:8px">Valor</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${vals}</div>
+    <label style="display:block;margin-top:12px;font-size:13px;color:var(--mut)">Outro valor<input id="recInput" inputmode="decimal" placeholder="Ex: 1500,00" style="display:block;width:100%;margin-top:6px;height:50px;border-radius:14px;border:1px solid #DDD7CA;padding:0 14px;font-size:16px;font-family:inherit;background:#fff"></label></div>
+   <div class="up d3 card" style="margin:20px 20px 0;padding:14px 16px;font-size:13px;color:var(--mut);line-height:1.5">O bônus de cada plano entra junto com a recarga. Valores e regras: [DEFINIR COM O SALÃO].</div>
+  </div><div class="foot"><button class="tap btn pri" onclick="A.recConfirm()">Confirmar recarga</button></div>`;
+}
+
+function planos() {
+  if (S.planoOk) return `<div style="position:absolute;inset:0;padding:0 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div style="width:104px;height:104px;border-radius:50%;background:var(--p);display:flex;align-items:center;justify-content:center;animation:pop .6s cubic-bezier(.2,.9,.3,1.3) both;color:var(--a)">${ic2.crown.replace(/20/g, '44')}</div><h1 class="serif up d2" style="margin:26px 0 8px;font-size:30px">Solicitação enviada</h1><p class="up d3" style="margin:0;color:var(--mut);line-height:1.5">Assim que a equipe aprovar sua adesão, você já vira membro do clube.</p><button class="tap btn pri up d4" style="margin-top:30px" onclick="A.planoDone()">Concluir</button></div>`;
+  const cards = PLANOS.map((p, i) => `<button class="tap up d${i + 1}" onclick="A.plano('${p.nome}')" style="text-align:left;width:100%;padding:18px;border-radius:22px;margin-bottom:12px;position:relative;${S.plano === p.nome ? 'background:var(--p);color:#fff;border:none' : 'background:#fff;color:var(--ink);border:1px solid var(--ln)'}">
+    ${p.pop ? `<span style="position:absolute;top:16px;right:16px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--a);color:#1B1405">Mais popular</span>` : ''}
+    <span class="serif" style="display:block;font-size:24px">${p.nome}</span><span style="display:block;font-size:14px;opacity:.8;margin-top:4px">${p.desc}</span><span style="display:block;font-size:18px;font-weight:600;margin-top:12px">[PREÇO]<span style="font-size:13px;font-weight:400;opacity:.7"> /mês</span></span></button>`).join('');
+  return `<div class="scroll" style="padding-bottom:150px">${head('Escolha um plano', "A.go('clube')", 'Benefícios exclusivos, bônus nas recargas e cashback')}<div style="padding:0 20px">${cards}
+   <button class="tap" onclick="A.toast('Abrindo o WhatsApp do salão…')" style="width:100%;border:none;background:transparent;color:var(--p);font-size:14px;font-weight:600;padding:10px">Prefere tirar dúvidas antes? Fale com a gente</button></div></div>
+   <div class="foot"><button class="tap btn pri" onclick="A.planoSend()">Solicitar adesão · ${S.plano}</button></div>`;
+}
+
+function qr(code) {
+  let h = 0; for (const c of code) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const n = 21; let cells = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const f = (a, b) => x >= a && x < a + 7 && y >= b && y < b + 7;
+    let on;
+    if (f(0, 0) || f(14, 0) || f(0, 14)) { const lx = x % 7 === x ? x : x - 14, ly = y < 7 ? y : y - 14; const ax = x < 7 ? x : x - 14, ay = y < 7 ? y : y - 14; on = ax === 0 || ax === 6 || ay === 0 || ay === 6 || (ax >= 2 && ax <= 4 && ay >= 2 && ay <= 4); }
+    else { h = (h * 1103515245 + 12345) >>> 0; on = (h >>> 16) % 2 === 0; }
+    cells += `<i style="background:${on ? '#16181D' : 'transparent'}"></i>`;
+  }
+  return `<div style="display:grid;grid-template-columns:repeat(21,1fr);width:196px;height:196px;padding:12px;background:#fff;border-radius:16px">${cells}</div>`;
+}
+
+function cashback() {
+  if (S.voucher != null) {
+    const p = PARCEIROS[S.voucher];
+    return `<div class="scroll" style="padding-bottom:40px;background:var(--p);color:#fff">
+     <div style="padding:calc(18px + env(safe-area-inset-top)) 20px 0"><button class="back tap" aria-label="Voltar" onclick="A.voucherClose()">${ic.back}</button></div>
+     <div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 24px 0">
+      <div class="up" style="font-size:13px;color:var(--a);font-weight:600;letter-spacing:1.5px">VOUCHER ATIVO</div>
+      <h1 class="serif up d1" style="margin:8px 0 2px;font-size:30px">${p.nome}</h1><div class="up d1" style="opacity:.8;font-size:14px">${p.tipo} · ${p.cb}</div>
+      <div class="up d2" style="margin-top:22px;animation-name:pop">${qr('CZR-8K2Q' + S.voucher)}</div>
+      <button class="tap up d3" onclick="A.toast('Código copiado')" style="margin-top:18px;display:flex;align-items:center;gap:10px;border:1px dashed rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:14px;padding:12px 18px;font-size:20px;font-weight:600;letter-spacing:3px">CZR-8K2Q ${ic2.copy}</button>
+      <p class="up d4" style="opacity:.7;font-size:13px;line-height:1.5;margin:18px 0 0">Mostre este código no caixa do parceiro. Os vouchers são pessoais e intransferíveis.</p>
+     </div></div>`;
+  }
+  const cards = PARCEIROS.map((p, i) => `<div class="card up d${i + 1}" style="overflow:hidden;margin-bottom:14px"><div style="position:relative;height:120px"><img src="${IMG(p.img)}" alt="" style="width:100%;height:100%;object-fit:cover;${p.status === 'Esgotado' ? 'filter:grayscale(1);opacity:.6' : ''}"><span style="position:absolute;top:10px;left:10px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;background:${p.status === 'Esgotado' ? '#fff' : 'var(--a)'};color:${p.status === 'Esgotado' ? '#4A4536' : '#1B1405'}">${p.status}</span></div>
+   <div style="display:flex;align-items:center;gap:12px;padding:14px 16px"><span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">${p.nome}</span><span style="display:block;font-size:13px;color:var(--mut)">${p.tipo} · ${p.cb}</span></span>${p.status === 'Esgotado' ? `<span style="font-size:13px;color:var(--mut)">Esgotado</span>` : `<button class="tap add on" onclick="A.voucher(${i})">Usar voucher</button>`}</div></div>`).join('');
+  return `<div class="scroll" style="padding-bottom:40px">${head('Cashback parceiros', "A.go('clube')", 'Use seu benefício do clube fora do salão')}<div style="padding:0 20px">${cards}<p style="font-size:12px;color:var(--mut);text-align:center;margin:4px 0 0">Parceiros e benefícios de exemplo</p></div></div>`;
+}
+
+function vale() {
+  let sh = '';
+  if (S.sheetX === 'vale') sh = sheetWrap(`<h2 class="serif" style="margin:0 0 6px;font-size:26px">Resgatar vale-presente?</h2><p style="margin:0 0 18px;color:var(--mut);font-size:14px">Código <b style="color:var(--ink)">${S.valeCode}</b>. O valor entra no seu saldo do clube.</p><button class="tap btn pri" onclick="A.valeDo()">Resgatar</button><button class="tap" onclick="A.closeSheet()" style="margin-top:6px;width:100%;height:46px;border:none;background:transparent;font-size:15px;color:var(--mut)">Cancelar</button>`);
+  if (S.sheetX === 'valeok') sh = sheetWrap(`<div style="text-align:center;padding:6px 0 4px"><div style="width:84px;height:84px;margin:0 auto;border-radius:50%;background:var(--a);display:flex;align-items:center;justify-content:center;animation:pop .6s cubic-bezier(.2,.9,.3,1.3) both;color:#1B1405">${ic2.gift.replace(/22/g, '38')}</div><h2 class="serif" style="margin:16px 0 6px;font-size:28px">Vale resgatado!</h2><p style="margin:0 0 18px;color:var(--mut);font-size:14px">Já está na sua lista de vales.</p><button class="tap btn pri" onclick="A.closeSheet()">Show!</button></div>`);
+  const vales = S.vales.map((v, i) => `<div class="up d${i + 1}" style="position:relative;overflow:hidden;border-radius:22px;padding:20px;margin-bottom:12px;background:${v.novo ? 'var(--a)' : 'var(--p)'};color:${v.novo ? '#1B1405' : '#fff'}"><div style="position:absolute;right:-30px;bottom:-30px;width:130px;height:130px;border-radius:50%;border:1px solid ${v.novo ? 'rgba(27,20,5,.2)' : 'rgba(201,164,92,.4)'}"></div>
+   <div style="display:flex;justify-content:space-between;align-items:center"><img src="img/cizor_wordmark.png" alt="Cízor" style="height:18px;${v.novo ? 'filter:invert(1)' : ''}"><span style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.2)">${v.status}</span></div>
+   <div class="serif" style="font-size:34px;margin-top:22px">${v.valor}</div><div style="font-size:13px;opacity:.8;margin-top:2px">${v.de} · ${v.code}</div></div>`).join('');
+  return `<div class="scroll" style="padding-bottom:40px">${head('Vale-presente', "A.go('clube')")}
+   <div class="up card" style="margin:0 20px 22px;padding:16px"><div style="font-size:15px;font-weight:600;margin-bottom:10px">Tem um código novo?</div><div style="display:flex;gap:8px"><input id="valeInput" placeholder="PRESENTE-XY7K2Q" autocapitalize="characters" style="flex:1;min-width:0;height:48px;border-radius:12px;border:1px solid #DDD7CA;padding:0 12px;font-size:15px;font-family:inherit;text-transform:uppercase"><button class="tap add on" style="height:48px" onclick="A.valeAsk()">Resgatar</button></div></div>
+   <div style="padding:0 20px"><div style="font-size:16px;font-weight:600;margin-bottom:12px">Meus vales</div>${vales}</div></div>${sh}`;
+}
+
+function salao() {
+  let sh = '';
+  if (S.sheetX === 'rota') sh = sheetWrap(`<h2 class="serif" style="margin:0 0 14px;font-size:26px">Como chegar</h2>${['Waze', 'Google Maps', 'Apple Maps'].map(m => row(`<span style="color:var(--p)">${ic2.map}</span>`, m, 'Abrir rota', `A.toast('Abrindo o ${m}…')`)).join('<div style="height:8px"></div>')}<div style="height:8px"></div>${row(`<span style="color:var(--p)">${ic2.copy}</span>`, 'Copiar endereço', '', "A.toast('Endereço copiado')")}`);
+  const gal = GALLERY.map(([img, t], i) => `<div style="flex:none;width:${i ? 150 : 260}px;height:200px;border-radius:20px;overflow:hidden;position:relative"><img src="${IMG(img)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;left:12px;bottom:10px;color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.6)">${t}</span></div>`).join('');
+  return `<div class="scroll" style="padding-bottom:110px">
+   <div class="up" style="position:relative;height:300px;background:#000 url(img/c_fachada_noite.jpg) center/cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(10,20,40,.85))"></div>
+    <div style="position:absolute;left:20px;right:20px;bottom:22px;color:#fff"><img src="img/cizor_wordmark.png" alt="Cízor" style="height:34px"><div style="font-size:14px;opacity:.85;margin-top:8px">Salon for men · [CIDADE]</div></div></div>
+   <div class="up d1" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:-26px 20px 0;position:relative">
+    <button class="tap qa" onclick="A.sheetX('rota')">${ic2.map}<span>Como chegar</span></button><button class="tap qa" onclick="A.toast('Abrindo o WhatsApp…')">${ic2.wa}<span>WhatsApp</span></button><button class="tap qa" onclick="A.toast('Abrindo o Instagram…')">${ic2.insta}<span>Instagram</span></button></div>
+   <div class="up d2 card" style="margin:16px 20px 0;padding:16px"><div style="font-size:12px;color:var(--mut)">Endereço</div><div style="font-size:15px;font-weight:600;margin-top:2px">[ENDEREÇO DO SALÃO]</div><div style="font-size:13px;color:var(--mut);margin-top:6px">Horário: [HORÁRIO DE FUNCIONAMENTO]</div></div>
+   <div class="up d3" style="margin-top:24px"><h2 style="margin:0 20px 12px;font-size:17px;font-weight:600">Conheça o espaço</h2><div class="hs" style="display:flex;gap:12px;padding:0 20px">${gal}</div></div>
+   <div class="up d4 card" style="margin:24px 20px 0;padding:18px;text-align:center"><div style="color:var(--a);display:flex;justify-content:center;gap:4px">${ic2.starF.repeat(5)}</div><div class="serif" style="font-size:22px;margin-top:8px">Gostou do atendimento?</div><p style="margin:4px 0 14px;font-size:14px;color:var(--mut)">Sua opinião é importante para nós.</p><button class="tap btn gold" style="height:48px" onclick="A.toast('Abrindo a avaliação no Google…')">Avaliar no Google</button></div>
+   <div class="up d5" style="margin:16px 20px 0">${row(`<span style="color:var(--p)">${ic2.fb}</span>`, 'Facebook', 'Siga o Cízor', "A.toast('Abrindo o Facebook…')")}</div>
+  </div>${nav('salao')}${sh}`;
+}
+
+function perfil() {
+  let sh = '';
+  if (S.sheetX === 'aniv') sh = sheetWrap(`<h2 class="serif" style="margin:0 0 6px;font-size:26px">Quando é seu aniversário?</h2><p style="margin:0 0 14px;color:var(--mut);font-size:14px;line-height:1.5">Fique elegível a benefícios especiais no seu aniversário, a critério do salão.</p><input type="date" style="width:100%;height:50px;border-radius:14px;border:1px solid #DDD7CA;padding:0 14px;font-size:16px;font-family:inherit;margin-bottom:14px"><button class="tap btn pri" onclick="A.anivOk()">Salvar</button>`);
+  if (S.sheetX === 'sair') sh = sheetWrap(`<h2 class="serif" style="margin:0 0 6px;font-size:26px">Sair da conta?</h2><p style="margin:0 0 18px;color:var(--mut);font-size:14px">Você vai precisar do seu celular para entrar de novo.</p><button class="tap btn pri" onclick="A.logout()">Sair</button><button class="tap" onclick="A.closeSheet()" style="margin-top:6px;width:100%;height:46px;border:none;background:transparent;font-size:15px;color:var(--mut)">Cancelar</button>`);
+  return `<div class="scroll" style="padding-bottom:110px">
+   <div class="up" style="padding:calc(28px + env(safe-area-inset-top)) 20px 0;display:flex;flex-direction:column;align-items:center;text-align:center">
+    <div style="width:96px;height:96px;border-radius:50%;background:var(--p);color:var(--a);display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--a)" class="serif">AS</div>
+    <h1 class="serif" style="margin:14px 0 2px;font-size:28px">Anderson Souza</h1><div style="font-size:14px;color:var(--mut)">Membro do clube · Executivo</div></div>
+   ${S.aniv ? '' : `<button class="tap up d1" onclick="A.sheetX('aniv')" style="display:flex;align-items:center;gap:12px;width:calc(100% - 40px);margin:20px 20px 0;padding:14px 16px;border-radius:18px;border:none;background:var(--a);color:#1B1405;text-align:left">${ic2.cake}<span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">Complete seu aniversário</span><span style="font-size:13px;opacity:.8">E ganhe benefícios no seu dia</span></span>${ic2.chev}</button>`}
+   <div class="up d2 card" style="margin:20px 20px 0;padding:4px 16px">
+    ${[['Telefone', '(16) [SEU NÚMERO]'], ['E-mail', '[SEU E-MAIL]'], ['Aniversário', S.aniv ? 'Cadastrado' : 'Não informado']].map(([k, v]) => `<div style="display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid #F0ECE4;font-size:14px"><span style="color:var(--mut)">${k}</span><span style="font-weight:500">${v}</span></div>`).join('')}
+    <button class="tap" onclick="A.toast('Edição de dados')" style="display:flex;align-items:center;gap:8px;border:none;background:transparent;color:var(--p);font-weight:600;font-size:14px;padding:14px 0">${ic2.edit} Editar dados</button></div>
+   <div class="up d3" style="margin:16px 20px 0;display:flex;flex-direction:column;gap:10px">
+    ${row(`<span style="color:var(--p)">${ic2.crown}</span>`, 'Meu clube', 'Saldo, recargas e histórico', "A.tab('clube')")}
+    ${row(`<span style="color:var(--p)">${ic2.gift}</span>`, 'Vale-presente', '', "A.go('vale')")}
+    ${row(`<span style="color:var(--p)">${ic2.tag}</span>`, 'Cashback parceiros', '', "A.go('cashback')")}
+    ${row(`<span style="color:var(--p)">${ic2.bell}</span>`, 'Lembretes de horário', 'Aviso um dia antes', "A.toggleNotif()", `<span class="sw ${S.notif ? 'on' : ''}"><i></i></span>`)}
+    ${row(`<span style="color:#A3321F">${ic2.out}</span>`, 'Sair', '', "A.sheetX('sair')", '<span></span>')}
+   </div></div>${nav('perfil')}${sh}`;
+}
+
+function login() {
+  const otp = S.loginStep === 'otp';
+  return `<div style="position:absolute;inset:0;background:#000 url(img/c_fachada_noite.jpg) center/cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,20,40,.35) 0%,rgba(10,20,40,.95) 55%)"></div>
+   <div style="position:absolute;left:0;right:0;bottom:0;padding:0 24px max(30px,env(safe-area-inset-bottom));color:#fff">
+    <img class="up" src="img/cizor_wordmark.png" alt="Cízor" style="height:40px">
+    ${otp ? `<h1 class="serif up d1" style="margin:22px 0 6px;font-size:32px">Digite o código</h1><p class="up d1" style="margin:0 0 20px;opacity:.75;font-size:14px">Enviamos 6 números por SMS para ${S.phone || 'seu celular'}.</p>
+      <label class="up d2" style="position:relative;display:block"><input id="otpInput" inputmode="numeric" maxlength="6" autocomplete="one-time-code" oninput="A.otpType(this)" style="position:absolute;inset:0;opacity:0;font-size:16px" aria-label="Código de 6 dígitos"><span style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px" id="otpBoxes">${'<span class="ob"></span>'.repeat(6)}</span></label>
+      <button class="tap up d3" onclick="A.otpFill()" style="margin-top:18px;width:100%;height:50px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font-size:14px;font-weight:600">Preencher código de teste</button>
+      <p class="up d4" style="text-align:center;font-size:13px;opacity:.6;margin:14px 0 0">Reenviar código em 0:30</p>`
+    : `<h1 class="serif up d1" style="margin:22px 0 6px;font-size:34px;line-height:1.1">Seu horário a um toque</h1><p class="up d1" style="margin:0 0 22px;opacity:.75;font-size:15px">Entre com seu celular. Sem senha.</p>
+      <label class="up d2" style="display:flex;align-items:center;gap:10px;height:56px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);padding:0 16px"><span style="opacity:.8">+55</span><input id="phoneInput" inputmode="tel" placeholder="(16) 99999-9999" style="flex:1;min-width:0;border:none;background:transparent;color:#fff;font-size:17px;font-family:inherit;outline:none"></label>
+      <button class="tap btn gold up d3" style="margin-top:14px;height:56px;font-size:16px" onclick="A.sendCode()">Receber código</button>
+      <p class="up d4" style="text-align:center;font-size:12px;opacity:.55;margin:16px 0 0">Ao continuar, você concorda com os termos do salão.</p>`}
+   </div></div>`;
+}
+
 function render() {
-  const key = S.screen + (S.sheet ? ':sheet' : '') + (S.time && S.screen === 'horario' ? ':t' : '');
+  const key = S.screen + (S.sheet ? ':sheet' : '') + (S.sheetX ? ':' + S.sheetX : '') + (S.voucher != null ? ':v' : '') + (S.recOk ? ':ok' : '') + (S.planoOk ? ':ok' : '') + (S.loginStep === 'otp' ? ':otp' : '') + (S.time && S.screen === 'horario' ? ':t' : '');
   const fresh = key !== lastKey;
   const sameScreen = lastKey.split(':')[0] === S.screen;
   const sc = app.querySelector('.scroll'); const pos = sc ? sc.scrollTop : 0;
   const hs = [...app.querySelectorAll('.hs')].map(e => e.scrollLeft);
   app.className = fresh ? 'anim' : '';
-  app.innerHTML = { home, servico, prof, horario, revisao, ok }[S.screen]();
+  app.innerHTML = { home, servico, prof, horario, revisao, ok, agenda, clube, recarga, planos, cashback, vale, salao, perfil, login }[S.screen]();
   if (sameScreen) {
     const sc2 = app.querySelector('.scroll'); if (sc2) sc2.scrollTop = pos;
     app.querySelectorAll('.hs').forEach((e, i) => { if (hs[i] != null) e.scrollLeft = hs[i]; });
     if (fresh) app.querySelectorAll('.up').forEach(e => { e.classList.remove('up'); });
   } else { const sc2 = app.querySelector('.scroll'); if (sc2) sc2.scrollTop = 0; }
   lastKey = key;
-  document.querySelector('meta[name=theme-color]').content = S.screen === 'home' || S.screen === 'ok' ? '#0A2B57' : '#F6F4EF';
+  const cu = document.getElementById('countup'); if (cu && fresh) { const to = +cu.dataset.to, from = Math.max(0, to - (S.recVal || 0)), t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 1200), e = 1 - Math.pow(1 - k, 3); cu.textContent = brl(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  document.querySelector('meta[name=theme-color]').content = ['home', 'ok', 'clube', 'login'].includes(S.screen) ? '#0A2B57' : '#F6F4EF';
 }
 render();
 </script>
