@@ -98,7 +98,14 @@ const prosOf = sid => CATPROS[SV[sid].cat] || BARB;
 const pName = id => (PROFS.find(x => x[0] === id) || [0, 'profissional'])[1];
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-const DAYS = [['Seg', '07', 'Segunda, 07/12'], ['Ter', '08', 'Terça, 08/12'], ['Qua', '09', 'Quarta, 09/12'], ['Qui', '10', 'Quinta, 10/12'], ['Sex', '11', 'Sexta, 11/12'], ['Sáb', '12', 'Sábado, 12/12']];
+const DAYS = (() => { const out = [], L = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], M = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const d = new Date(2026, 11, 7); while (out.length < 15) { const w = d.getDay(); if (w !== 0) { const dd = String(d.getDate()).padStart(2, '0'), mm = String(d.getMonth() + 1).padStart(2, '0');
+    out.push([L[w].slice(0, 3), dd, L[w] + ', ' + dd + '/' + mm, L[w].toLowerCase() + (w >= 1 && w <= 5 ? '-feira' : '') + ', ' + dd + ' de ' + M[d.getMonth()]]); } d.setDate(d.getDate() + 1); } return out; })();
+const ALLT = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30'];
+const perOf = t => { const h = +t.slice(0, 2); return h < 12 ? 'manha' : h < 18 ? 'tarde' : 'noite'; };
+const DENS = [0, 0, 22, 16, 34, 40, 0, 28, 30, 24, 38, 30, 20, 36, 30];
+function hsh(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % 100; }
+function slotsOf(i, dur) { const pro = S.prof || 'any'; const dens = DENS[i % DENS.length] + (S.prof ? 0 : 22); return ALLT.filter(t => freeMin(t) >= dur && hsh(pro + '|' + i + '|' + t) < dens && (S.period === 'todos' || perOf(t) === S.period)); }
 const TM = { manha: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30'], tarde: ['13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30'], noite: ['18:00', '18:30', '18:45', '19:00', '19:30', '20:00', '20:30'] };
 const SHOW = [['Massagem', 'Relaxe depois do corte', 'c_masso_costas', 'Massagem'], ['Harmonização facial', 'CZR Estética', 'c_harm_facial', 'Estética'], ['Terapia capilar', 'Cuide do couro cabeludo', 'c_cap_detox', 'Capilar'], ['Podologia', 'Sala exclusiva', 'c_sala_podo', 'Podologia'], ['Sobrancelha', 'Design na linha', 'c_sobr_linha', 'Sobrancelha'], ['Coloração da barba', '10 min a mais', 'c_coloracao_barba', 'Coloração']];
 const GALLERY = [['c_salao', 'O salão'], ['c_cafe', 'Café'], ['c_alfaiataria', 'Alfaiataria'], ['c_sala_podo', 'Sala de podologia'], ['c_equipe', 'Nossa equipe'], ['c_fachada', 'Fachada']];
@@ -125,7 +132,7 @@ const TRANS = [
 ];
 const brl = v => 'R$ ' + Math.abs(v).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
-let S = { screen: 'login', cat: 'Barba', svc: null, extras: [], sheet: false, prof: null, day: 0, period: 'tarde', time: null, booked: false,
+let S = { screen: 'login', cat: 'Barba', svc: null, extras: [], sheet: false, prof: null, day: 0, period: 'todos', time: null, booked: false,
   appts: [{ svc: 'corte', prof: 'p_cleber', data: 'Sex, 11/12', hora: '10:00', status: 'Confirmado' }], hist: HIST.slice(), agTab: 'prox', sheetX: null, cancelIdx: null, remIdx: null,
   saldo: 310, economia: 85, recPlano: 'Executivo', recVal: 500, recOk: false, plano: 'Executivo', planoOk: false, voucher: null,
   vales: [{ valor: 'R$ 150,00', de: 'Presente de [NOME]', code: 'PRESENTE-A1B2', status: 'Disponível', novo: false }], valeCode: '', aniv: false, notif: true, phone: '', loginStep: 'phone', toastMsg: null, toastN: 0 };
@@ -150,11 +157,14 @@ const A = {
   toProf: () => set({ sheet: false, screen: 'prof' }),
   prof: id => set({ prof: id, screen: 'horario', time: null }),
   day: i => set({ day: i, time: null }),
-  per: p => set({ period: p, time: null }),
+  per: p => set({ period: p }),
+  pick: (i, h) => set({ day: i, time: h }),
+  jump: i => { const el = document.getElementById('dia' + i); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  moreDays: () => set({ daysShown: Math.min(DAYS.length, (S.daysShown || 6) + 5) }),
   time: t => set({ time: t }),
   go: s => set({ lastAdd: null, screen: s, sheet: false, sheetX: null, voucher: null, recOk: false, planoOk: false }),
   finish: () => {
-    const a = { nome: chosen().map(v => v.nome).join(' + '), svc: S.svc, prof: S.prof, data: DAYS[S.day][0] + ', ' + DAYS[S.day][1] + '/12', hora: S.time, status: 'Confirmado' };
+    const a = { nome: chosen().map(v => v.nome).join(' + '), svc: S.svc, prof: S.prof, data: DAYS[S.day][0] + ', ' + DAYS[S.day][2].split(', ')[1], hora: S.time, status: 'Confirmado' };
     const appts = S.appts.slice(); if (S.remIdx != null) appts[S.remIdx] = a; else appts.unshift(a);
     set({ screen: 'home', booked: true, appts, remIdx: null });
   },
@@ -292,17 +302,28 @@ function prof() {
 }
 
 function horario() {
-  const p = profInfo(); const t = totals();
-  const days = DAYS.map((d, i) => `<button class="tap day ${S.day === i ? 'on' : ''}" onclick="A.day(${i})"><span style="display:block;font-size:11px;opacity:.8">${d[0]}</span><span style="display:block;font-size:20px;font-weight:600;margin-top:2px">${d[1]}</span></button>`).join('');
-  const per = [['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite']].map(([k, l]) => `<button class="tap seg ${S.period === k ? 'on' : ''}" onclick="A.per('${k}')">${l}</button>`).join('');
-  const slots = TM[S.period].map(h => freeMin(h) >= t.dur ? `<button class="tap slot ${S.time === h ? 'on' : ''}" onclick="A.time('${h}')">${h}</button>` : `<button class="slot" style="opacity:.35;text-decoration:line-through" onclick="A.toast('Não cabe uma visita de ${t.dur} min')">${h}</button>`).join('');
+  const p = profInfo(); const t = totals(); const n = S.daysShown || 6;
+  const all = DAYS.map((d, i) => slotsOf(i, t.dur));
+  let first = null; all.some((sl, i) => sl.length ? (first = [i, sl[0]], true) : false);
+  const strip = DAYS.slice(0, n).map((d, i) => { const c = all[i].length; return `<button class="tap day ${S.day === i && S.time ? 'on' : ''}" onclick="A.jump(${i})" style="height:82px;${c ? '' : 'opacity:.5'}"><span style="display:block;font-size:11px;opacity:.8">${d[0]}</span><span style="display:block;font-size:20px;font-weight:600;margin-top:2px">${d[1]}</span><span style="display:block;font-size:10px;margin-top:4px;font-weight:600;${c ? 'color:' + (S.day === i && S.time ? 'var(--a)' : '#1E6B43') : ''}">${i === 0 ? 'hoje' : c ? c + (c > 1 ? ' vagas' : ' vaga') : 'lotado'}</span></button>`; }).join('');
+  const per = [['todos', 'Todos'], ['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite']].map(([k, l]) => `<button class="tap chip ${S.period === k ? 'on' : ''}" style="height:36px;padding:0 14px" onclick="A.per('${k}')">${l}</button>`).join('');
+  const sections = DAYS.slice(0, n).map((d, i) => {
+    const sl = all[i];
+    const body = i === 0 ? `<div style="padding:16px;border-radius:14px;background:#ECE8DF;font-size:13px;color:var(--mut);display:flex;justify-content:space-between;align-items:center"><span>Para hoje, fale com o salão</span><button class="tap" onclick="A.toast('Abrindo o WhatsApp…')" style="border:none;background:transparent;color:var(--p);font-weight:600;font-size:13px">WhatsApp →</button></div>`
+      : sl.length ? `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${sl.map(h => `<button class="tap slot ${S.day === i && S.time === h ? 'on' : ''}" onclick="A.pick(${i},'${h}')">${h}</button>`).join('')}</div>`
+      : `<div style="padding:16px;border-radius:14px;background:#ECE8DF;font-size:13px;color:var(--mut);text-align:center">Sem horários ${S.period === 'todos' ? 'neste dia' : 'neste período'}</div>`;
+    return `<div id="dia${i}" style="margin:22px 20px 0;scroll-margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><span style="font-size:16px;font-weight:600">${i === 0 ? 'Hoje · ' : ''}${d[3]}</span>${i && sl.length ? `<span style="font-size:12px;color:#1E6B43;font-weight:600">${sl.length} ${sl.length > 1 ? 'horários' : 'horário'}</span>` : ''}</div>${body}</div>`;
+  }).join('');
+  const hero = first ? `<button class="tap up d1" onclick="A.pick(${first[0]},'${first[1]}')" style="margin:16px 20px 0;width:calc(100% - 40px);display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;border:none;background:var(--p);color:#fff;text-align:left"><span style="width:44px;height:44px;border-radius:14px;background:var(--a);color:#1B1405;display:flex;align-items:center;justify-content:center;flex:none">${ic.cal}</span><span style="flex:1"><span style="display:block;font-size:12px;opacity:.75">Próximo horário disponível</span><span style="display:block;font-size:17px;font-weight:600;margin-top:2px">${DAYS[first[0]][2]} às ${first[1]}</span></span><span style="font-size:13px;font-weight:600;color:var(--a)">Reservar</span></button>` : '';
   const foot = S.time ? `<div class="foot sheetIn"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:10px"><span>${DAYS[S.day][2]} às ${S.time}</span><span>${t.dur} min</span></div><button class="tap btn pri" onclick="A.go('revisao')">Revisar agendamento</button></div>` : '';
-  return `<div class="scroll" style="padding-bottom:140px;padding-top:env(safe-area-inset-top)">${topBar(3, prosOf(S.svc).length === 1 ? "A.go('servico')" : "A.go('prof')")}
+  return `<div class="scroll" style="padding-bottom:150px;padding-top:env(safe-area-inset-top)">${topBar(3, prosOf(S.svc).length === 1 ? "A.go('servico')" : "A.go('prof')")}
    <div class="up card" style="margin:18px 20px 0;display:flex;align-items:center;gap:12px;border-radius:16px;padding:10px 12px">${profPhoto(40, 'transform:scale(1)')}<span style="flex:1;font-size:13px;color:#2A2E36"><span style="display:block;font-weight:600">${p ? p[1] : 'Primeiro disponível'}</span>${t.names} · ${t.dur} min</span></div>
-   <h1 class="serif h1 up d1" style="margin-top:20px">Quando fica bom?</h1>
-   <div class="hs up d1" style="display:flex;gap:8px;padding:0 20px">${days}</div>
-   <div class="up d2" style="margin:18px 20px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#ECE8DF;border-radius:14px;padding:4px">${per}</div>
-   <div class="up d3" style="margin:16px 20px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${slots}</div>
+   <h1 class="serif h1 up d1" style="margin:20px 20px 0">Quando fica bom?</h1>
+   ${hero}
+   <div class="hs up d2" style="display:flex;gap:8px;padding:16px 20px 2px">${strip}</div>
+   <div class="hs up d2" style="display:flex;gap:8px;padding:12px 20px 0">${per}</div>
+   <div class="up d3">${sections}</div>
+   ${n < DAYS.length ? `<button class="tap up d4" onclick="A.moreDays()" style="margin:20px 20px 0;width:calc(100% - 40px);height:50px;border-radius:16px;border:1px solid #DDD7CA;background:#fff;font-size:14px;font-weight:600;color:var(--p)">Ver mais dias</button>` : ''}
   </div>${foot}`;
 }
 
