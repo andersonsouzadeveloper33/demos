@@ -44,6 +44,7 @@ button{font-family:inherit;cursor:pointer;-webkit-appearance:none}
 .day{flex:none;width:58px;height:70px;border-radius:18px;border:1px solid #DDD7CA;background:#fff;color:var(--ink);transition:all .2s}.day.on{border-color:var(--p);background:var(--p);color:#fff;transform:translateY(-2px)}
 .seg{height:40px;border:none;border-radius:11px;font-size:14px;font-weight:500;background:transparent;color:var(--mut);transition:all .2s}.seg.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .slot{height:46px;border-radius:12px;font-size:14px;font-weight:500;border:1px solid #DDD7CA;background:#fff;color:var(--ink);transition:all .15s}.slot.on{border-color:var(--a);background:var(--a);color:#1B1405}
+.pulse{animation:pulse .7s ease}@keyframes pulse{0%{background:rgba(201,164,92,.35)}100%{background:transparent}}
 .navb{border:none;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#6B7280;padding:6px 8px}.navb.on{color:var(--p);font-weight:600}
 .rowb{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:18px;border:1px solid var(--ln);background:#fff}
 .ri{width:40px;height:40px;border-radius:12px;background:#F3EFE6;display:flex;align-items:center;justify-content:center;flex:none}
@@ -84,7 +85,7 @@ const SV = {
   sobr: { cat: 'Sobrancelha', nome: 'Design de sobrancelha', dur: null, preco: null, img: 'c_sobr_linha' },
   depil: { cat: 'Depilação', nome: 'Depilação', dur: null, preco: null, img: 'c_depil_costas' },
   podo: { cat: 'Podologia', nome: 'Podologia', dur: null, preco: null, img: 'c_podo_unha' },
-  mass: { cat: 'Massagem', nome: 'Massagem relaxante', dur: null, preco: null, img: 'c_masso_costas' }
+  mass: { cat: 'Massagem', nome: 'Massagem relaxante', dur: 40, preco: 120, img: 'c_masso_costas' }
 };
 const EX = { barba: ['colorb', 'corte', 'sobr'], bigode: ['colorb', 'corte'], corte: ['barba', 'capmass', 'sobr'], combo: ['colorb', 'capmass'] };
 const CATS = [['Cabelo', 'c_corte'], ['Barba', 'c_barba'], ['Coloração', 'c_coloracao'], ['Capilar', 'c_cap_massagem'], ['Estética', 'c_harm_facial'], ['Sobrancelha', 'c_sobr_linha'], ['Depilação', 'c_depil_toalha'], ['Podologia', 'c_podo_unha'], ['Massagem', 'c_masso_rosto']];
@@ -123,12 +124,17 @@ let S = { screen: 'login', cat: 'Barba', svc: null, extras: [], sheet: false, pr
 let lastKey = '';
 const app = document.getElementById('app');
 const A = {
-  start: () => set({ screen: 'servico', svc: null, extras: [], sheet: false }),
-  repeat: () => set({ screen: 'horario', cat: 'Barba', svc: 'barba', extras: [], prof: 'p_cleber', time: null }),
+  start: () => set({ screen: 'servico', svc: null, extras: [], combo: false, history: [], sheet: false }),
+  repeat: () => set({ screen: 'horario', cat: 'Barba', svc: 'barba', extras: [], combo: false, history: [], prof: 'p_cleber', time: null }),
   cat: c => set({ screen: 'servico', cat: c, svc: null, extras: [], sheet: false }),
   chip: c => set({ cat: c }),
-  svc: id => set({ svc: id, extras: [], sheet: !!EX[id], screen: EX[id] ? 'servico' : 'prof' }),
-  tog: id => set({ extras: S.extras.includes(id) ? S.extras.filter(x => x !== id) : S.extras.concat(id) }),
+  svc: id => set({ svc: id, extras: [], combo: false, sheet: false, screen: 'prof' }),
+  tog: id => { const on = S.extras.includes(id); set({ extras: on ? S.extras.filter(x => x !== id) : S.extras.concat(id), lastAdd: on ? null : id, history: (S.history || []).concat([{ extras: S.extras, combo: S.combo }]) }); if (!on) A.toast(SV[id].nome + ' adicionado'); },
+  combo: () => { const on = !S.combo; set({ combo: on, extras: on ? S.extras.filter(x => x !== 'mass') : S.extras, lastAdd: on ? 'combo' : null, history: (S.history || []).concat([{ extras: S.extras, combo: S.combo }]) }); if (on) A.toast('Combo aplicado · você economiza R$ 60,00'); },
+  undoLast: () => { const h = (S.history || []).slice(); const prev = h.pop(); if (prev) set({ extras: prev.extras, combo: prev.combo, history: h, lastAdd: null }); },
+  reTime: () => set({ screen: 'horario', time: null, sheetX: null }),
+  catalogo: () => set({ sheetX: 'catalogo', catX: S.catX || 'Massagem' }),
+  catX: c => set({ catX: c }),
   close: () => set({ sheet: false }),
   skip: () => set({ extras: [], sheet: false, screen: 'prof' }),
   toProf: () => set({ sheet: false, screen: 'prof' }),
@@ -136,9 +142,9 @@ const A = {
   day: i => set({ day: i, time: null }),
   per: p => set({ period: p, time: null }),
   time: t => set({ time: t }),
-  go: s => set({ screen: s, sheet: false, sheetX: null, voucher: null, recOk: false, planoOk: false }),
+  go: s => set({ lastAdd: null, screen: s, sheet: false, sheetX: null, voucher: null, recOk: false, planoOk: false }),
   finish: () => {
-    const a = { svc: S.svc, prof: S.prof, data: DAYS[S.day][0] + ', ' + DAYS[S.day][1] + '/12', hora: S.time, status: 'Confirmado' };
+    const a = { nome: chosen().map(v => v.nome).join(' + '), svc: S.svc, prof: S.prof, data: DAYS[S.day][0] + ', ' + DAYS[S.day][1] + '/12', hora: S.time, status: 'Confirmado' };
     const appts = S.appts.slice(); if (S.remIdx != null) appts[S.remIdx] = a; else appts.unshift(a);
     set({ screen: 'home', booked: true, appts, remIdx: null });
   },
@@ -178,7 +184,10 @@ function photo(img, bg, size, extra) {
 function topBar(step, back) {
   return `<div class="top"><button class="back tap" aria-label="Voltar" onclick="${back}">${ic.back}</button><div class="bar"><i style="width:${step * 33.4}%"></i></div><span style="font-size:12px;color:var(--mut)">${step} de 3</span></div>`;
 }
-function chosen() { return S.svc ? [SV[S.svc]].concat(S.extras.map(id => SV[id])) : []; }
+function promoOf(base) { if (!base || base.preco == null || base === SV.mass || base.cat === 'Massagem') return null; const de = base.preco + SV.mass.preco; return { nome: base.nome + ' + Massagem', dur: (base.dur || 30) + SV.mass.dur, preco: de - 60, de, img: 'c_masso_costas', promo: true }; }
+function chosen() { if (!S.svc) return []; const base = SV[S.svc]; const main = S.combo && promoOf(base) ? promoOf(base) : base; return [main].concat(S.extras.map(id => SV[id])); }
+function freeMin(t) { const [h, m] = t.split(':').map(Number); const end = h < 12 ? 720 : h < 18 ? 1080 : 1260; return end - (h * 60 + m); }
+function sugOf(id) { return (EX[id] || ['sobr', 'colorb', 'capmass']).filter(x => x !== id && !(S.combo && x === 'mass')); }
 function totals() { const c = chosen(); return { total: c.reduce((a, v) => a + (v.preco || 0), 0), dur: c.reduce((a, v) => a + (v.dur || 0), 0), names: c.map(v => v.nome).join(' + ') }; }
 function profInfo() { return PROFS.find(p => p[0] === S.prof); }
 function profPhoto(size, extra) {
@@ -191,7 +200,7 @@ function home() {
   const t = totals();
   const nx = S.appts[0];
   const nextCard = nx
-    ? `<div style="display:flex;gap:14px;align-items:center">${photo(nx.prof || 'p_cleber', null, 56)}<div style="flex:1"><div style="font-size:12px;color:var(--mut)">Seu próximo horário</div><div style="font-size:16px;font-weight:600;margin-top:2px">${nx.data} · ${nx.hora}</div><div style="font-size:13px;color:var(--mut)">${SV[nx.svc].nome} com ${(PROFS.find(x => x[0] === nx.prof) || [0, 'primeiro disponível'])[1]}</div></div><button class="tap ghost" style="padding:0 14px" onclick="A.tab('agenda')">Ver</button></div>`
+    ? `<div style="display:flex;gap:14px;align-items:center">${photo(nx.prof || 'p_cleber', null, 56)}<div style="flex:1"><div style="font-size:12px;color:var(--mut)">Seu próximo horário</div><div style="font-size:16px;font-weight:600;margin-top:2px">${nx.data} · ${nx.hora}</div><div style="font-size:13px;color:var(--mut)">${nx.nome || SV[nx.svc].nome} com ${(PROFS.find(x => x[0] === nx.prof) || [0, 'primeiro disponível'])[1]}</div></div><button class="tap ghost" style="padding:0 14px" onclick="A.tab('agenda')">Ver</button></div>`
     : `<div style="display:flex;gap:14px;align-items:center">${photo('p_cleber', null, 56)}<div style="flex:1"><div style="font-size:12px;color:var(--mut)">Repetir seu último serviço</div><div style="font-size:16px;font-weight:600;margin-top:2px">Barba com Cleber</div><div style="font-size:13px;color:var(--mut)">30 min · R$ 100,00</div></div><button class="tap pri" onclick="A.repeat()" style="border:none;border-radius:12px;padding:12px 14px;font-size:13px;font-weight:600">Repetir</button></div>`;
   const stories = CATS.map(([c, img]) => `<button class="tap" onclick="A.cat('${c}')" style="border:none;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:68px"><span style="width:66px;height:66px;border-radius:50%;padding:3px;border:2px solid var(--a);display:block">${img ? `<img class="av" src="${IMG(img)}" alt="" style="width:100%;height:100%">` : `<span style="width:100%;height:100%;border-radius:50%;background:${bg};color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px" class="serif">${c[0]}</span>`}</span><span style="font-size:12px;color:#2A2E36">${c}</span></button>`).join('');
   const cards = SHOW.concat(SHOW).map(([title, sub, img, cat]) => `<button class="tap" onclick="A.cat('${cat}')" style="flex:none;border:none;padding:0;width:150px;height:196px;border-radius:18px;overflow:hidden;position:relative;background:#2A2E36;text-align:left"><img src="${IMG(img)}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><span style="position:absolute;left:0;right:0;bottom:0;padding:40px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff"><span style="display:block;font-size:14px;font-weight:600">${title}</span><span style="display:block;font-size:12px;opacity:.85;margin-top:2px">${sub}</span></span></button>`).join('');
@@ -251,7 +260,7 @@ function horario() {
   const p = profInfo(); const t = totals();
   const days = DAYS.map((d, i) => `<button class="tap day ${S.day === i ? 'on' : ''}" onclick="A.day(${i})"><span style="display:block;font-size:11px;opacity:.8">${d[0]}</span><span style="display:block;font-size:20px;font-weight:600;margin-top:2px">${d[1]}</span></button>`).join('');
   const per = [['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite']].map(([k, l]) => `<button class="tap seg ${S.period === k ? 'on' : ''}" onclick="A.per('${k}')">${l}</button>`).join('');
-  const slots = TM[S.period].map(h => `<button class="tap slot ${S.time === h ? 'on' : ''}" onclick="A.time('${h}')">${h}</button>`).join('');
+  const slots = TM[S.period].map(h => freeMin(h) >= t.dur ? `<button class="tap slot ${S.time === h ? 'on' : ''}" onclick="A.time('${h}')">${h}</button>` : `<button class="slot" style="opacity:.35;text-decoration:line-through" onclick="A.toast('Não cabe uma visita de ${t.dur} min')">${h}</button>`).join('');
   const foot = S.time ? `<div class="foot sheetIn"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:10px"><span>${DAYS[S.day][2]} às ${S.time}</span><span>${t.dur} min</span></div><button class="tap btn pri" onclick="A.go('revisao')">Revisar agendamento</button></div>` : '';
   return `<div class="scroll" style="padding-bottom:140px;padding-top:env(safe-area-inset-top)">${topBar(3, "A.go('prof')")}
    <div class="up card" style="margin:18px 20px 0;display:flex;align-items:center;gap:12px;border-radius:16px;padding:10px 12px">${profPhoto(40, 'transform:scale(1)')}<span style="flex:1;font-size:13px;color:#2A2E36"><span style="display:block;font-weight:600">${p ? p[1] : 'Primeiro disponível'}</span>${t.names} · ${t.dur} min</span></div>
@@ -263,16 +272,43 @@ function horario() {
 }
 
 function revisao() {
-  const p = profInfo(); const t = totals();
-  const lines = chosen().map(v => `<div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #F0ECE4;font-size:15px"><span>${v.nome}</span><span style="color:#2A2E36">${money(v.preco)}</span></div>`).join('');
-  return `<div class="scroll" style="padding:calc(18px + env(safe-area-inset-top)) 20px 40px">
+  const p = profInfo(); const t = totals(); const base = SV[S.svc]; const promo = promoOf(base);
+  const free = S.time ? freeMin(S.time) : 999; const clash = t.dur > free;
+  const lines = chosen().map((v, i) => {
+    const id = i === 0 ? null : S.extras[i - 1];
+    return `<div class="${S.lastAdd && (S.lastAdd === id || (i === 0 && S.lastAdd === 'combo')) ? 'pulse' : ''}" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F0ECE4">
+     <img src="${IMG(v.img)}" alt="" style="width:44px;height:44px;border-radius:12px;object-fit:cover">
+     <span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">${v.nome}${v.promo ? ' <span style="font-size:10px;font-weight:600;padding:2px 7px;border-radius:8px;background:var(--a);color:#1B1405;vertical-align:2px">PROMO</span>' : ''}</span><span style="font-size:12px;color:var(--mut)">${durTxt(v.dur)}</span></span>
+     <span style="text-align:right">${v.de ? `<span style="display:block;font-size:12px;color:var(--mut);text-decoration:line-through">${money(v.de)}</span>` : ''}<span style="font-size:15px;font-weight:600">${money(v.preco)}</span></span>
+     ${id ? `<button class="tap" aria-label="Remover" onclick="A.tog('${id}')" style="width:30px;height:30px;border-radius:50%;border:1px solid #DDD7CA;background:#fff;color:var(--mut);font-size:16px;line-height:1">×</button>` : (v.promo ? `<button class="tap" aria-label="Desfazer combo" onclick="A.combo()" style="width:30px;height:30px;border-radius:50%;border:1px solid #DDD7CA;background:#fff;color:var(--mut);font-size:16px;line-height:1">×</button>` : '<span style="width:30px"></span>')}
+    </div>`; }).join('');
+  const promoCard = promo && !S.combo ? `<div class="up d2" style="margin-top:22px;border-radius:24px;overflow:hidden;position:relative;background:#16181D;color:#fff">
+     <img src="${IMG('c_masso_costas')}" alt="" style="width:100%;height:170px;object-fit:cover;display:block;opacity:.85">
+     <span style="position:absolute;top:14px;left:14px;font-size:11px;font-weight:600;letter-spacing:1.2px;padding:5px 10px;border-radius:20px;background:var(--a);color:#1B1405">MÊS DA MASSAGEM</span>
+     <div style="padding:16px 18px 18px"><div class="serif" style="font-size:24px;line-height:1.15">${promo.nome}</div><div style="font-size:13px;opacity:.7;margin-top:4px">Válido até 31/12 · ${promo.dur} min no total</div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:14px"><div><span style="font-size:13px;opacity:.6;text-decoration:line-through">${money(promo.de)}</span><div style="font-size:26px;font-weight:600;color:var(--a)">${money(promo.preco)}</div><span style="font-size:12px;color:#9FE1CB">Você economiza ${money(promo.de - promo.preco)}</span></div>
+      <button class="tap btn gold" style="width:auto;height:48px;padding:0 18px" onclick="A.combo()">Quero o combo</button></div></div></div>` : '';
+  const sug = sugOf(S.svc).map(id => { const e = SV[id]; const on = S.extras.includes(id); return `<button class="tap" onclick="A.tog('${id}')" style="flex:none;width:140px;border:none;padding:0;background:transparent;text-align:left"><span style="display:block;position:relative;height:120px;border-radius:18px;overflow:hidden"><img src="${IMG(e.img)}" alt="" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;transition:all .2s;${on ? 'background:var(--p);color:#fff' : 'background:#fff;color:var(--p)'}">${on ? '✓' : '+'}</span></span><span style="display:block;font-size:14px;font-weight:600;margin-top:8px;color:var(--ink)">${e.nome}</span><span style="font-size:12px;color:var(--mut)">+${durTxt(e.dur)} · ${money(e.preco)}</span></button>`; }).join('');
+  const warn = clash ? `<div class="up" style="margin-top:14px;padding:14px 16px;border-radius:18px;background:#FBE9E7;color:#7A2414">
+     <div style="font-size:15px;font-weight:600">Esse horário não comporta tudo</div><div style="font-size:13px;line-height:1.5;margin-top:4px">Sua visita agora tem ${t.dur} min, mas às ${S.time} só há ${free} min livres com ${p ? p[1] : 'o profissional'}.</div>
+     <div style="display:flex;gap:8px;margin-top:12px"><button class="tap ghost on" style="flex:1;background:#7A2414;border-color:#7A2414" onclick="A.reTime()">Ver horários</button><button class="tap ghost" style="flex:1" onclick="A.undoLast()">Desfazer</button></div></div>` : '';
+  let sh = '';
+  if (S.sheetX === 'catalogo') {
+    const cats = CATS.map(([c]) => `<button class="tap chip ${S.catX === c ? 'on' : ''}" onclick="A.catX('${c}')">${c}</button>`).join('');
+    const items = Object.entries(SV).filter(([id, v]) => v.cat === S.catX && id !== S.svc).map(([id, v]) => { const on = S.extras.includes(id); return `<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #F0ECE4"><img src="${IMG(v.img)}" alt="" style="width:54px;height:54px;border-radius:12px;object-fit:cover"><span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">${v.nome}</span><span style="font-size:13px;color:var(--mut)">${durTxt(v.dur)} · ${money(v.preco)}</span></span><button class="tap add ${on ? 'on' : ''}" onclick="A.tog('${id}')">${on ? 'Adicionado' : 'Adicionar'}</button></div>`; }).join('') || '<p style="color:var(--mut);font-size:14px">Você já escolheu este serviço.</p>';
+    sh = sheetWrap(`<h2 class="serif" style="margin:0 0 12px;font-size:26px">Todos os serviços</h2><div class="hs" style="display:flex;gap:8px;margin:0 -20px 8px;padding:0 20px 4px">${cats}</div><div style="max-height:46vh;overflow-y:auto">${items}</div><button class="tap btn pri" style="margin-top:14px" onclick="A.closeSheet()">Pronto · ${money(t.total)}</button>`);
+  }
+  return `<div class="scroll" style="padding:calc(18px + env(safe-area-inset-top)) 20px 150px">
    <button class="back tap" aria-label="Voltar" onclick="A.go('horario')">${ic.back}</button>
-   <h1 class="serif up" style="margin:22px 0 16px;font-size:30px">Tudo certo?</h1>
-   <div class="up d1" style="background:var(--p);color:#fff;border-radius:22px;padding:18px;display:flex;gap:14px;align-items:center">${profPhoto(60, 'box-shadow:0 0 0 2px var(--a)')}<div><div style="font-size:13px;opacity:.8">Com ${p ? p[1] : 'o primeiro disponível'}</div><div style="font-size:20px;font-weight:600;margin-top:2px">${DAYS[S.day][2]}</div><div style="font-size:15px;color:var(--a);margin-top:2px">às ${S.time} · ${t.dur} min</div></div></div>
-   <div class="up d2 card" style="margin-top:14px;padding:6px 16px">${lines}<div style="display:flex;justify-content:space-between;padding:14px 0 10px;font-size:17px;font-weight:600"><span>Total</span><span>${money(t.total)}</span></div></div>
-   <p class="up d3" style="font-size:13px;color:var(--mut);margin:14px 4px 0;line-height:1.5">Você pode cancelar ou remarcar pelo app até [X] horas antes.</p>
-   <button class="tap btn gold up d4" onclick="A.go('ok')" style="margin-top:22px;height:56px;font-size:16px">Confirmar agendamento</button>
-  </div>`;
+   <h1 class="serif up" style="margin:22px 0 16px;font-size:30px">Sua visita</h1>
+   <div class="up d1" style="background:var(--p);color:#fff;border-radius:22px;padding:18px;display:flex;gap:14px;align-items:center">${profPhoto(60, 'box-shadow:0 0 0 2px var(--a)')}<div><div style="font-size:13px;opacity:.8">Com ${p ? p[1] : 'o primeiro disponível'}</div><div style="font-size:20px;font-weight:600;margin-top:2px">${DAYS[S.day][2]}</div><div style="font-size:15px;color:var(--a);margin-top:2px">às ${S.time} · <span id="durVal">${t.dur}</span> min</div></div></div>
+   <div class="up d1 card" style="margin-top:14px;padding:4px 16px">${lines}<div style="display:flex;justify-content:space-between;padding:14px 0 10px;font-size:17px;font-weight:600"><span>Total</span><span id="totalVal" data-to="${t.total}">${money(t.total)}</span></div></div>
+   ${warn}${promoCard}
+   <div class="up d3" style="margin-top:24px"><div style="font-size:17px;font-weight:600;margin-bottom:12px">Combina com ${S.combo ? 'sua visita' : 'seu ' + base.nome.toLowerCase()}</div><div class="hs" style="display:flex;gap:12px;margin:0 -20px;padding:0 20px">${sug}</div></div>
+   <button class="tap up d4" onclick="A.catalogo()" style="margin-top:18px;width:100%;height:52px;border-radius:16px;border:1px solid #DDD7CA;background:#fff;font-size:15px;font-weight:600;color:var(--p)">Ver todos os serviços</button>
+   <p class="up d5" style="font-size:13px;color:var(--mut);margin:16px 4px 0;line-height:1.5">Você pode cancelar ou remarcar pelo app até [X] horas antes.</p>
+  </div>
+  <div class="foot" style="z-index:5">${clash ? `<button class="tap btn" style="background:#E4DFD4;color:#5E6470" onclick="A.reTime()">Escolha outro horário para confirmar</button>` : `<button class="tap btn gold" style="height:56px;font-size:16px" onclick="A.go('ok')">Confirmar agendamento · ${money(t.total)}</button>`}</div>${sh}`;
 }
 
 function ok() {
@@ -280,7 +316,7 @@ function ok() {
   return `<div style="position:absolute;inset:0;padding:0 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--p);color:#fff">
    <div style="width:112px;height:112px;border-radius:50%;background:var(--a);display:flex;align-items:center;justify-content:center;animation:pop .6s cubic-bezier(.2,.9,.3,1.3) both">${ic.check}</div>
    <h1 class="serif up d2" style="margin:28px 0 8px;font-size:34px">Está marcado</h1>
-   <p class="up d3" style="margin:0;font-size:16px;opacity:.85;line-height:1.5">${SV[S.svc].nome} com ${p ? p[1] : 'o primeiro disponível'}<br>${DAYS[S.day][2]} às ${S.time}</p>
+   <p class="up d3" style="margin:0;font-size:16px;opacity:.85;line-height:1.5">${chosen().map(v => v.nome).join(' + ')} com ${p ? p[1] : 'o primeiro disponível'}<br>${DAYS[S.day][2]} às ${S.time}</p>
    <button class="tap btn up d4" style="margin-top:34px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff">Adicionar ao calendário</button>
    <button class="tap btn up d5" onclick="A.finish()" style="margin-top:10px;background:#fff;color:var(--ink)">Voltar ao início</button>
   </div>`;
@@ -324,7 +360,7 @@ function sheetWrap(inner) {
   <div class="sheetIn" style="position:absolute;left:0;right:0;bottom:0;z-index:21;background:#fff;border-radius:28px 28px 0 0;padding:10px 20px max(24px,env(safe-area-inset-bottom))"><div style="width:40px;height:4px;border-radius:4px;background:#DAD5CA;margin:0 auto 16px"></div>${inner}</div>`;
 }
 function apptCard(a, i, upcoming) {
-  const v = SV[a.svc]; const p = PROFS.find(x => x[0] === a.prof);
+  const v = Object.assign({}, SV[a.svc], a.nome ? { nome: a.nome } : {}); const p = PROFS.find(x => x[0] === a.prof);
   const st = { 'Confirmado': ['#E3F2EA', '#1E6B43'], 'Concluído': ['#ECE8DF', '#4A4536'], 'Cancelado': ['#FBE9E7', '#A3321F'] }[a.status];
   return `<div class="card up d${Math.min(i + 1, 5)}" style="padding:14px;margin-bottom:12px">
    <div style="display:flex;gap:12px;align-items:center">
@@ -516,6 +552,7 @@ function render() {
     if (fresh) app.querySelectorAll('.up').forEach(e => { e.classList.remove('up'); });
   } else { const sc2 = app.querySelector('.scroll'); if (sc2) sc2.scrollTop = 0; }
   lastKey = key;
+  const tv = document.getElementById('totalVal'); if (tv) { const to = +tv.dataset.to, from = window._lastTotal == null ? to : window._lastTotal; window._lastTotal = to; if (from !== to) { const t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 600), e = 1 - Math.pow(1 - k, 3); tv.textContent = money(from + (to - from) * e); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); } } else window._lastTotal = null;
   const cu = document.getElementById('countup'); if (cu && fresh) { const to = +cu.dataset.to, from = Math.max(0, to - (S.recVal || 0)), t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 1200), e = 1 - Math.pow(1 - k, 3); cu.textContent = brl(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
   document.querySelector('meta[name=theme-color]').content = ['home', 'ok', 'clube', 'login'].includes(S.screen) ? '#0A2B57' : '#F6F4EF';
 }
