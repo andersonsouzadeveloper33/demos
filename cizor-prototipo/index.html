@@ -54,6 +54,9 @@ button{font-family:inherit;cursor:pointer;-webkit-appearance:none}
 .ob{height:58px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600;transition:all .15s}.ob.f{background:#fff;color:var(--ink);transform:scale(1.04)}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:40;background:#16181D;color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;white-space:nowrap;animation:toast 2.2s ease forwards}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,10px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.pcard{flex:none;width:286px;display:flex;flex-direction:column;justify-content:flex-start;scroll-snap-align:center;text-align:left;padding:20px;border-radius:24px;border:1px solid var(--ln);background:#fff;color:var(--ink);position:relative;transition:background .25s,color .25s,transform .25s,box-shadow .25s}.pcard.on{background:var(--p);color:#fff;border-color:var(--p);box-shadow:0 14px 34px rgba(10,43,87,.28)}
+.pcard .pk{color:var(--p)}.pcard.on .pk{color:var(--a)}.pcard .pm{color:var(--mut)}.pcard.on .pm{color:rgba(255,255,255,.72)}.pcard .pl{border-top:1px solid var(--ln)}.pcard.on .pl{border-top-color:rgba(255,255,255,.16)}
+.pdot{width:7px;height:7px;border-radius:4px;background:#D8D2C5;transition:all .25s}.pdot.on{width:22px;background:var(--p)}
 .add{height:40px;padding:0 14px;border-radius:12px;font-size:13px;font-weight:600;border:1px solid var(--p);background:#fff;color:var(--p);transition:all .2s}.add.on{background:var(--p);color:#fff}
 </style>
 </head>
@@ -114,10 +117,17 @@ const HIST = [
   { svc: 'barba', prof: 'p_cleber', data: '30/06/2026', hora: '10:00', status: 'Concluído' },
   { svc: 'corte', prof: 'p_cleber', data: '23/07/2026', hora: '07:00', status: 'Cancelado' }
 ];
+const CLUBE = {
+  nome: 'Clube Cízor', frase: 'Seu saldo rende mais aqui: desconto em todos os serviços.',
+  recargaMin: 1000,
+  todos: ['Kit do sócio', 'Prêmios e sorteios', 'Prioridade em eventos'],
+  slides: [['Seja sócio', 'O clube é um benefício exclusivo com descontos especiais em todas as áreas do salão.'], ['Como entrar', 'Você adquire um saldo, que pode ser parcelado. Ele fica disponível para usar nos serviços.'], ['O que você ganha', 'Desconto em todos os serviços a cada atendimento, brindes, kit do sócio, prêmios e prioridade nos eventos e campanhas do salão.']]
+};
+// Cada salão configura os planos; o cartão mostra só o que estiver preenchido.
 const PLANOS = [
-  { nome: 'Individual', desc: 'Para você manter o visual em dia', preco: null, pop: false },
-  { nome: 'Executivo', desc: 'Corte e barba com mais frequência', preco: null, pop: true },
-  { nome: 'Família', desc: 'Saldo compartilhado com quem você quiser', preco: null, pop: false }
+  { nome: 'Individual', entrada: 1000, desconto: 10, benef: 0, parcelas: 12, pix: null, pop: false },
+  { nome: 'Familiar', entrada: 1500, desconto: 15, benef: 3, parcelas: 12, pix: 5, pop: true },
+  { nome: 'Executivo', entrada: 2000, desconto: 20, benef: 5, parcelas: 12, pix: 10, pop: false }
 ];
 const PARCEIROS = [
   { nome: '[Parceiro 1]', tipo: 'Restaurante', cb: '10% de cashback', status: 'Disponível', img: 'c_cafe' },
@@ -134,7 +144,7 @@ const brl = v => 'R$ ' + Math.abs(v).toFixed(2).replace('.', ',').replace(/\B(?=
 
 let S = { screen: 'login', cat: 'Barba', svc: null, extras: [], sheet: false, prof: null, day: 0, period: 'todos', time: null, booked: false,
   appts: [{ svc: 'corte', prof: 'p_cleber', data: 'Sex, 11/12', hora: '10:00', status: 'Confirmado' }], hist: HIST.slice(), agTab: 'prox', sheetX: null, cancelIdx: null, remIdx: null,
-  saldo: 310, economia: 85, recPlano: 'Executivo', recVal: 500, recOk: false, plano: 'Executivo', planoOk: false, voucher: null,
+  saldo: 310, economia: 85, recPlano: 'Executivo', recVal: 500, recOk: false, plano: 'Familiar', planoOk: false, visitante: false, voucher: null,
   vales: [{ valor: 'R$ 150,00', de: 'Presente de [NOME]', code: 'PRESENTE-A1B2', status: 'Disponível', novo: false }], valeCode: '', aniv: false, notif: true, phone: '', loginStep: 'phone', toastMsg: null, toastN: 0 };
 let lastKey = '';
 const app = document.getElementById('app');
@@ -168,7 +178,7 @@ const A = {
     const appts = S.appts.slice(); if (S.remIdx != null) appts[S.remIdx] = a; else appts.unshift(a);
     set({ screen: 'home', booked: true, appts, remIdx: null });
   },
-  tab: t => set({ screen: t, sheet: false, sheetX: null, voucher: null, recOk: false, planoOk: false }),
+  tab: t => set({ screen: t === 'clube' && S.visitante ? 'planos' : t, sheet: false, sheetX: null, voucher: null, recOk: false, planoOk: false }),
   agTab: t => set({ agTab: t }),
   sheetX: k => set({ sheetX: k }),
   closeSheet: () => set({ sheetX: null }),
@@ -181,8 +191,13 @@ const A = {
   recConfirm: () => { const el = document.getElementById('recInput'); let v = S.recVal; if (el && el.value.trim()) { v = parseFloat(el.value.replace(/\./g, '').replace(',', '.')); if (!(v > 0)) return A.toast('Informe um valor válido'); } set({ recOk: true, saldo: S.saldo + v, recVal: v }); },
   recDone: () => set({ screen: 'clube', recOk: false }),
   plano: p => set({ plano: p }),
-  planoSend: () => set({ planoOk: true }),
-  planoDone: () => set({ screen: 'clube', planoOk: false }),
+  planoSend: () => set({ planoOk: true, sheetX: null }),
+  planoDone: () => set(S.visitante ? { planoOk: false } : { screen: 'clube', planoOk: false }),
+  planoAsk: () => set({ sheetX: 'adesao' }),
+  planoWa: () => A.toast('Abrindo o WhatsApp com o plano ' + S.plano + '…'),
+  planoScroll: el => { const w = el.firstElementChild ? el.firstElementChild.offsetWidth + 12 : 1; const i = Math.round(el.scrollLeft / w); const p = PLANOS[Math.max(0, Math.min(PLANOS.length - 1, i))]; if (p && p.nome !== S.plano) { S.plano = p.nome; document.querySelectorAll('.pdot').forEach((d, k) => d.classList.toggle('on', k === i)); document.querySelectorAll('.pcard').forEach((c, k) => c.classList.toggle('on', k === i)); const b = document.getElementById('planoBtn'); if (b) b.textContent = 'Quero fazer parte · ' + p.nome; } },
+  planoGo: i => { const el = document.getElementById('planoTrack'); if (el && el.firstElementChild) el.scrollTo({ left: i * (el.firstElementChild.offsetWidth + 12), behavior: 'smooth' }); },
+  visitante: () => set({ visitante: true, screen: 'planos' }),
   voucher: i => set({ voucher: i }),
   voucherClose: () => set({ voucher: null }),
   valeAsk: () => { const el = document.getElementById('valeInput'); const c = (el && el.value.trim().toUpperCase()) || ''; if (c.length < 4) return A.toast('Digite o código do vale'); set({ valeCode: c, sheetX: 'vale' }); },
@@ -488,7 +503,7 @@ function recarga() {
      <div class="serif up d3" id="countup" data-to="${S.saldo}" style="font-size:48px;color:var(--a);margin-top:4px">${brl(S.saldo)}</div>
      <button class="tap btn up d4" onclick="A.recDone()" style="margin-top:34px;background:#fff;color:var(--ink)">Voltar ao clube</button></div>`;
   }
-  const planos = ['Individual', 'Executivo', 'Família'].map(p => `<button class="tap chip ${S.recPlano === p ? 'on' : ''}" onclick="A.recPlano('${p}')">${p}</button>`).join('');
+  const planos = PLANOS.map(x => x.nome).map(p => `<button class="tap chip ${S.recPlano === p ? 'on' : ''}" onclick="A.recPlano('${p}')">${p}</button>`).join('');
   const vals = [200, 500, 1000, 1500].map(v => `<button class="tap slot ${S.recVal === v ? 'on' : ''}" onclick="A.recVal(${v})">${brl(v).replace(',00', '')}</button>`).join('');
   return `<div class="scroll" style="padding-bottom:140px">${head('Recarregar saldo', "A.go('clube')", 'Escolha o plano e o valor')}
    <div class="up d1" style="padding:0 20px"><div style="font-size:13px;font-weight:600;color:var(--mut);margin-bottom:8px">Plano de recarga</div><div style="display:flex;gap:8px;flex-wrap:wrap">${planos}</div></div>
@@ -499,13 +514,42 @@ function recarga() {
 }
 
 function planos() {
-  if (S.planoOk) return `<div style="position:absolute;inset:0;padding:0 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div style="width:104px;height:104px;border-radius:50%;background:var(--p);display:flex;align-items:center;justify-content:center;animation:pop .6s cubic-bezier(.2,.9,.3,1.3) both;color:var(--a)">${ic2.crown.replace(/20/g, '44')}</div><h1 class="serif up d2" style="margin:26px 0 8px;font-size:30px">Solicitação enviada</h1><p class="up d3" style="margin:0;color:var(--mut);line-height:1.5">Assim que a equipe aprovar sua adesão, você já vira membro do clube.</p><button class="tap btn pri up d4" style="margin-top:30px" onclick="A.planoDone()">Concluir</button></div>`;
-  const cards = PLANOS.map((p, i) => `<button class="tap up d${i + 1}" onclick="A.plano('${p.nome}')" style="text-align:left;width:100%;padding:18px;border-radius:22px;margin-bottom:12px;position:relative;${S.plano === p.nome ? 'background:var(--p);color:#fff;border:none' : 'background:#fff;color:var(--ink);border:1px solid var(--ln)'}">
-    ${p.pop ? `<span style="position:absolute;top:16px;right:16px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--a);color:#1B1405">Mais popular</span>` : ''}
-    <span class="serif" style="display:block;font-size:24px">${p.nome}</span><span style="display:block;font-size:14px;opacity:.8;margin-top:4px">${p.desc}</span><span style="display:block;font-size:18px;font-weight:600;margin-top:12px">[PREÇO]<span style="font-size:13px;font-weight:400;opacity:.7"> /mês</span></span></button>`).join('');
-  return `<div class="scroll" style="padding-bottom:150px">${head('Escolha um plano', "A.go('clube')", 'Benefícios exclusivos, bônus nas recargas e cashback')}<div style="padding:0 20px">${cards}
-   <button class="tap" onclick="A.toast('Abrindo o WhatsApp do salão…')" style="width:100%;border:none;background:transparent;color:var(--p);font-size:14px;font-weight:600;padding:10px">Prefere tirar dúvidas antes? Fale com a gente</button></div></div>
-   <div class="foot"><button class="tap btn pri" onclick="A.planoSend()">Solicitar adesão · ${S.plano}</button></div>`;
+  const vis = S.visitante;
+  if (S.planoOk) return `<div style="position:absolute;inset:0;padding:0 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div style="width:104px;height:104px;border-radius:50%;background:var(--p);display:flex;align-items:center;justify-content:center;animation:pop .6s cubic-bezier(.2,.9,.3,1.3) both;color:var(--a)">${ic2.crown.replace(/20/g, '44')}</div><h1 class="serif up d2" style="margin:26px 0 8px;font-size:30px">Pedido enviado!</h1><p class="up d3" style="margin:0;color:var(--mut);line-height:1.5">Recebemos seu interesse no plano <b style="color:var(--ink)">${S.plano}</b>. A equipe do salão vai falar com você para combinar o pagamento.</p><button class="tap btn pri up d4" style="margin-top:30px" onclick="A.planoDone()">Concluir</button></div>`;
+  const ck = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+  const feat = p => [p.desconto ? `${p.desconto}% de desconto em todos os serviços` : null, p.benef ? `Até ${p.benef} beneficiários no mesmo saldo` : null, p.parcelas ? `Em até ${p.parcelas}x no cartão` : null, p.pix ? `+${p.pix}% de saldo pagando no Pix` : null].filter(Boolean);
+  const idx = Math.max(0, PLANOS.findIndex(p => p.nome === S.plano));
+  const cards = PLANOS.map((p, i) => `<button class="tap pcard ${i === idx ? 'on' : ''}" onclick="A.planoGo(${i})">
+    <span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="serif" style="font-size:26px;line-height:1">${p.nome}</span>${p.pop ? `<span style="font-size:11px;font-weight:600;padding:5px 10px;border-radius:20px;background:var(--a);color:#1B1405;white-space:nowrap">Mais escolhido</span>` : ''}</span>
+    <span class="pm" style="display:block;font-size:12px;margin-top:18px;letter-spacing:.3px">Entrada</span>
+    <span class="serif" style="display:block;font-size:40px;line-height:1.1;margin-top:2px">${brl(p.entrada).replace(',00', '')}</span>
+    <span class="pm" style="display:block;font-size:13px;margin-top:2px">vira saldo para usar nos serviços</span>
+    <span class="pl" style="display:block;margin-top:16px;padding-top:14px">${feat(p).map(f => `<span style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.35;margin-top:9px"><span class="pk" style="flex:none;margin-top:1px">${ck}</span><span>${f}</span></span>`).join('')}</span>
+  </button>`).join('');
+  const dots = PLANOS.map((_, i) => `<span class="pdot ${i === idx ? 'on' : ''}"></span>`).join('');
+  const passos = [['1', 'Escolha um plano', 'e entre com o valor dele.'], ['2', 'O valor vira saldo', `para usar nos serviços, com desconto.`], ['3', 'Recarregue quando quiser', `a partir de ${brl(CLUBE.recargaMin).replace(',00', '')}.`]];
+  let sh = '';
+  if (S.sheetX === 'clubeInfo') sh = sheetWrap(`<h2 class="serif" style="margin:0 0 4px;font-size:26px">Sobre o ${CLUBE.nome}</h2><p style="margin:0 0 6px;color:var(--mut);font-size:13px">Texto cadastrado pelo salão</p>${CLUBE.slides.map(([t, d]) => `<div style="padding:14px 0;border-bottom:1px solid #F0ECE4"><div style="font-size:15px;font-weight:600">${t}</div><div style="font-size:14px;color:var(--mut);line-height:1.5;margin-top:4px">${d}</div></div>`).join('')}<button class="tap btn pri" style="margin-top:16px" onclick="A.closeSheet()">Entendi</button>`);
+  if (S.sheetX === 'adesao') { const p = PLANOS[idx]; sh = sheetWrap(`<h2 class="serif" style="margin:0 0 6px;font-size:26px">Quero o plano ${p.nome}</h2><p style="margin:0 0 16px;color:var(--mut);font-size:14px;line-height:1.5">${vis ? 'Primeiro você confirma seu celular. Depois a' : 'A'} equipe do salão recebe seu pedido e fala com você para combinar o pagamento.</p>
+    <div style="border-radius:18px;background:#F6F4EF;padding:14px 16px;margin-bottom:16px"><div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:var(--mut)">Entrada</span><b>${brl(p.entrada)}</b></div>${p.parcelas ? `<div style="display:flex;justify-content:space-between;font-size:14px;margin-top:8px"><span style="color:var(--mut)">Parcelamento</span><span>até ${p.parcelas}x no cartão</span></div>` : ''}${p.pix ? `<div style="display:flex;justify-content:space-between;font-size:14px;margin-top:8px"><span style="color:var(--mut)">No Pix</span><span style="color:#1E6B43;font-weight:600">+${p.pix}% de saldo</span></div>` : ''}</div>
+    <button class="tap btn pri" onclick="A.planoSend()">${vis ? 'Continuar com meu celular' : 'Enviar pedido'}</button><button class="tap" onclick="A.closeSheet()" style="margin-top:6px;width:100%;height:46px;border:none;background:transparent;font-size:15px;color:var(--mut)">Agora não</button>`); }
+  return `<div class="scroll" style="padding-bottom:${vis ? 250 : 170}px">
+   <div class="up" style="position:relative;overflow:hidden;background:var(--p);color:#fff;padding:calc(${vis ? 26 : 16}px + env(safe-area-inset-top)) 20px 30px;border-radius:0 0 28px 28px">
+    <div style="position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:1px solid rgba(201,164,92,.35)"></div><div style="position:absolute;right:-20px;top:-20px;width:140px;height:140px;border-radius:50%;border:1px solid rgba(201,164,92,.25)"></div>
+    ${vis ? '' : `<button class="back tap" aria-label="Voltar" onclick="A.go('clube')" style="position:relative;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff;margin-bottom:16px">${ic.back}</button>`}
+    <div style="position:relative;display:flex;align-items:center;gap:8px;color:var(--a);font-size:12px;font-weight:600;letter-spacing:1.5px">${ic2.crown} ${CLUBE.nome.toUpperCase()}</div>
+    <h1 class="serif" style="position:relative;margin:16px 0 6px;font-size:34px;line-height:1.05">${vis ? 'Faça parte do clube' : 'Planos do clube'}</h1>
+    <p style="position:relative;margin:0;font-size:14px;line-height:1.45;color:rgba(255,255,255,.78)">${CLUBE.frase}</p>
+   </div>
+   <div class="up d1" style="margin:20px 20px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${passos.map(([n, t, d]) => `<div style="background:#fff;border:1px solid var(--ln);border-radius:18px;padding:12px 10px"><span class="serif" style="display:flex;width:28px;height:28px;border-radius:50%;background:var(--p);color:var(--a);align-items:center;justify-content:center;font-size:15px">${n}</span><div style="font-size:13px;font-weight:600;margin-top:10px;line-height:1.25">${t}</div><div style="font-size:12px;color:var(--mut);margin-top:3px;line-height:1.35">${d}</div></div>`).join('')}</div>
+   <div class="up d2" style="margin-top:26px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin:0 20px 12px"><h2 style="margin:0;font-size:17px;font-weight:600">Escolha seu plano</h2><span style="font-size:12px;color:var(--mut)">Arraste para ver</span></div>
+    <div id="planoTrack" class="hs" onscroll="A.planoScroll(this)" style="display:flex;gap:12px;padding:4px 52px 14px;scroll-snap-type:x mandatory;scroll-padding:0 52px">${cards}</div>
+    <div style="display:flex;justify-content:center;gap:6px;margin-top:4px">${dots}</div></div>
+   <div class="up d3" style="margin:26px 20px 0"><h2 style="margin:0 0 12px;font-size:17px;font-weight:600">Todo membro também tem</h2><div style="display:flex;flex-wrap:wrap;gap:8px">${CLUBE.todos.map(t => `<span style="display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:19px;background:#fff;border:1px solid var(--ln);font-size:13px;font-weight:500"><span style="color:var(--p)">${ic2.gift.replace(/22/g, '16')}</span>${t}</span>`).join('')}</div>
+    <button class="tap" onclick="A.sheetX('clubeInfo')" style="margin-top:14px;border:none;background:transparent;padding:6px 0;color:var(--p);font-size:14px;font-weight:600">Saiba mais sobre o clube →</button></div>
+  </div>
+  <div class="foot" style="${vis ? 'bottom:78px;padding-bottom:12px;' : ''}"><div style="display:flex;gap:10px"><button id="planoBtn" class="tap btn pri" style="flex:1" onclick="A.planoAsk()">Quero fazer parte · ${PLANOS[idx].nome}</button><button class="tap" aria-label="Falar no WhatsApp" onclick="A.planoWa()" style="flex:none;width:54px;height:54px;border-radius:16px;border:1px solid #DDD7CA;background:#fff;color:#1E6B43;display:flex;align-items:center;justify-content:center">${ic2.wa}</button></div>${vis ? `<button class="tap" onclick="A.go('login')" style="margin-top:6px;width:100%;height:34px;border:none;background:transparent;font-size:13px;color:var(--mut)">Já é do clube? <b style="color:var(--p)">Entrar</b></button>` : ''}</div>
+  ${vis ? nav('clube') : ''}${sh}`;
 }
 
 function qr(code) {
@@ -617,11 +661,13 @@ function render() {
     app.querySelectorAll('.hs').forEach((e, i) => { if (hs[i] != null) e.scrollLeft = hs[i]; });
     if (fresh) app.querySelectorAll('.up').forEach(e => { e.classList.remove('up'); });
   } else { const sc2 = app.querySelector('.scroll'); if (sc2) sc2.scrollTop = 0; }
+  if (S.screen === 'planos' && !sameScreen) { const tr = document.getElementById('planoTrack'); if (tr && tr.firstElementChild) { const i = Math.max(0, PLANOS.findIndex(p => p.nome === S.plano)); tr.scrollLeft = i * (tr.firstElementChild.offsetWidth + 12); } }
   lastKey = key;
   const tv = document.getElementById('totalVal'); if (tv) { const to = +tv.dataset.to, from = window._lastTotal == null ? to : window._lastTotal; window._lastTotal = to; if (from !== to) { const t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 600), e = 1 - Math.pow(1 - k, 3); tv.textContent = money(from + (to - from) * e); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); } } else window._lastTotal = null;
   const cu = document.getElementById('countup'); if (cu && fresh) { const to = +cu.dataset.to, from = Math.max(0, to - (S.recVal || 0)), t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 1200), e = 1 - Math.pow(1 - k, 3); cu.textContent = brl(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
-  document.querySelector('meta[name=theme-color]').content = ['home', 'ok', 'clube', 'login'].includes(S.screen) ? '#0A2B57' : '#F6F4EF';
+  document.querySelector('meta[name=theme-color]').content = ['home', 'ok', 'clube', 'login', 'planos'].includes(S.screen) ? '#0A2B57' : '#F6F4EF';
 }
+if (location.hash === '#vitrine') { S.visitante = true; S.screen = 'planos'; }
 render();
 </script>
 </body>
