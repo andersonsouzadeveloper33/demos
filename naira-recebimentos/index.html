@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de recebimentos</title>
+<meta name="claude:search" content="Protótipo clicável de um controle de recebimentos para quem presta serviços e parcela vendas em boleto, Pix, cartão ou pagamento direto ao fornecedor. Mostra o que fazer hoje e na semana, vendas com linha do tempo das parcelas, ficha do cliente, encaixe de nota fiscal por XML e lista de atrasados. Visual limpo em preto, branco e verde-menta, com menu lateral no computador e barra inferior no celular. Parecido com um app de contas a receber simples.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c0c0c);--ink:light-dark(#0b0b10,#f1f1ef);--mute:light-dark(#5d6066,#a3a5a8);
+--line:light-dark(#e7e7e4,#262626);--soft:light-dark(#f4f4f1,#151515);--mint:#b8f5d0;--mintd:light-dark(#0f7a45,#8ef0b6);
+--red:light-dark(#c4251c,#ff7a6e);--redsoft:light-dark(#fdecea,#2a1412);--side:#0b0b0b;--card:light-dark(#fff,#121212)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px;margin:0 0 12px;font-weight:700}
+h3{font-size:16px;margin:0;font-weight:500}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--mintd);outline-offset:2px}
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100%}
+aside{background:var(--side);color:#f3f3f3;padding:28px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brand{font:700 22px/1.1 "Space Grotesk",sans-serif;padding:0 12px 4px}
+.ws{color:#9a9a9a;font-size:14px;padding:0 12px 22px}
+aside nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;text-decoration:none;color:#d8d8d8;min-height:44px}
+aside nav a:hover{background:#1c1c1c}
+aside nav a.on{background:var(--mint);color:#0b0b10;font-weight:600}
+aside nav a .ct{margin-left:auto;background:#e0453a;color:#fff;border-radius:99px;font-size:13px;padding:0 8px;font-weight:600}
+aside .foot{margin-top:auto;display:grid;gap:10px}
+aside .foot small{color:#8a8a8a;font-size:13px;padding:0 12px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{padding:36px clamp(16px,4vw,56px) 64px;max-width:1240px;width:100%}
+.top{display:none}
+.bnav{display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.mint{background:var(--mint);color:#0b0b10;border-color:var(--mint)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn.warn{color:var(--red)}
+.btn.warn:hover{border-color:var(--red)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:28px}
+.head p{margin:6px 0 0;color:var(--mute)}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--mute);text-decoration:none;font-size:15px;margin-bottom:14px;min-height:32px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);border-radius:20px;overflow:hidden;margin-bottom:32px;border:1px solid var(--line)}
+.hero>*{padding:22px 24px}
+.hero .big{background:var(--mint);color:#0b0b10}
+.hero .lbl{font-size:14px;color:inherit;opacity:.75}
+.hero .num{font-size:clamp(28px,3.4vw,40px);font-weight:700;line-height:1.1;margin-top:4px;white-space:nowrap}
+.hero .sub{font-size:14px;opacity:.8;margin-top:4px}
+.hero .alert .num{color:var(--red)}
+.hero>*+*{border-left:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;align-items:start}
+.grp{margin-bottom:26px}
+.grp h3{display:flex;align-items:baseline;gap:10px;font-size:15px;color:var(--mute);margin-bottom:6px;font-family:Inter,sans-serif;font-weight:600}
+.grp h3 b{color:var(--ink);font:700 20px "Space Grotesk",sans-serif}
+.task{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.chk{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center;color:transparent}
+.chk:hover{border-color:var(--ink);color:var(--mute)}
+.chk.on{background:var(--mint);border-color:var(--mint);color:#0b0b10}
+.task .t{font-weight:600;line-height:1.3}
+.task.done .t{text-decoration:line-through;color:var(--mute)}
+.task .m{font-size:14px;color:var(--mute);margin-top:2px}
+.task .m a{text-decoration:none;color:var(--ink);font-weight:500}
+.task .m a:hover{text-decoration:underline}
+.task .v{text-align:right;font:600 16px "Space Grotesk",sans-serif;white-space:nowrap}
+.task .v small{display:block;font:500 13px Inter,sans-serif;color:var(--mute)}
+.late{color:var(--red);font-weight:600}
+.tag{display:inline-block;font-size:13px;font-weight:500;padding:1px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap;color:var(--ink)}
+.tag.boleto{background:light-dark(#eef6ff,#13202e)}
+.tag.fornecedor{background:light-dark(#fff4e5,#2b2010)}
+.tag.pix{background:light-dark(#eafbf1,#10261a)}
+.tag.cartao{background:light-dark(#f3efff,#1e1830)}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);font-size:15px}
+.panel{background:var(--soft);border-radius:18px;padding:20px 22px;margin-bottom:22px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .grow{flex:1}
+.row .m{font-size:14px;color:var(--mute)}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--ink)}
+.bar:first-child i{background:var(--mintd)}
+.bar span:last-child{font-weight:600;font-family:"Space Grotesk",sans-serif;white-space:nowrap}
+.list{display:grid;gap:12px}
+.card{display:block;border:1px solid var(--line);border-radius:16px;padding:16px 18px;text-decoration:none;background:var(--card)}
+a.card:hover{border-color:var(--ink)}
+.card .top2{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.card .m{color:var(--mute);font-size:14px}
+.card .num{font-weight:700;font-size:20px;white-space:nowrap}
+.prog{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);margin:12px 0 8px}
+.prog .r{background:var(--mintd)}.prog .a{background:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute)}
+.legend b{color:var(--ink);font-weight:600}
+.search{width:100%;max-width:420px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);font-size:16px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:8px 0 32px}
+.figs>div{padding:16px 18px 16px 0}
+.figs>div+div{padding-left:18px;border-left:1px solid var(--line)}
+.figs .lbl{font-size:14px;color:var(--mute)}
+.figs .num{font-size:clamp(22px,3vw,30px);font-weight:700;white-space:nowrap}
+.tl{position:relative;margin:8px 0 0;padding:0;list-style:none}
+.tl li{display:grid;grid-template-columns:76px 28px minmax(0,1fr);gap:0 12px;position:relative;padding-bottom:22px}
+.tl li::before{content:"";position:absolute;left:101px;top:26px;bottom:-4px;width:2px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl .dt{text-align:right;padding-top:2px}
+.tl .dt b{display:block;font:700 20px/1.1 "Space Grotesk",sans-serif}
+.tl .dt span{font-size:13px;color:var(--mute)}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;margin-top:2px;position:relative;z-index:1}
+.dot svg{width:16px;height:16px}
+.dot.recebido{background:var(--mintd);border-color:var(--mintd);color:var(--bg)}
+.dot.atrasado{background:var(--red);border-color:var(--red);color:#fff}
+.dot.hoje{border-color:var(--ink);border-width:3px}
+.pc{border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--card)}
+.pc.atrasado{border-color:var(--red);background:var(--redsoft)}
+.pc .top2{display:flex;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;align-items:baseline}
+.pc .val{font:700 20px "Space Grotesk",sans-serif}
+.st{font-size:14px;font-weight:600}
+.st.recebido{color:var(--mintd)}.st.atrasado{color:var(--red)}
+.pc .sub{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px;font-size:14px;color:var(--mute)}
+.pc .todo{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
+.pc .todo .chk{width:36px;height:36px}
+.pc .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+label.f{display:grid;gap:6px;font-size:14px;font-weight:600}
+label.f span.h{font-weight:400;color:var(--mute)}
+input.in,select.in{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);font-size:16px;width:100%}
+.form{display:grid;gap:18px;max-width:880px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:end}
+.sec{border:1px solid var(--line);border-radius:18px;padding:20px}
+.sec>h2{margin-bottom:4px}
+.sec>p{margin:0 0 16px;color:var(--mute);font-size:15px}
+.prow{display:grid;grid-template-columns:28px minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.2fr) 44px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.prow input[type=date]{padding:0 6px}.prow .n{font:700 16px "Space Grotesk",sans-serif;color:var(--mute)}
+.prow .hint{grid-column:2/-1;font-size:13px;color:var(--mute);margin-top:-4px}
+.x{width:44px;height:44px;border-radius:10px;border:1px solid transparent;background:transparent;cursor:pointer;color:var(--mute);font-size:22px}
+.x:hover{border-color:var(--line);color:var(--red)}
+.sum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-top:14px;font-size:15px}
+.sum .ok{color:var(--mintd);font-weight:600}.sum .bad{color:var(--red);font-weight:600}
+.err{color:var(--red);font-weight:600;font-size:15px}
+.drop{display:grid;place-items:center;text-align:center;gap:8px;border:2px dashed var(--line);border-radius:20px;padding:36px 20px;cursor:pointer;background:var(--soft)}
+.drop:hover,.drop.over{border-color:var(--ink)}
+.drop svg{width:36px;height:36px}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.match{border:2px solid var(--ink);border-radius:20px;overflow:hidden;margin-top:22px}
+.match .mh{background:var(--mint);color:#0b0b10;padding:16px 20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.match .mb{padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.why{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px;font-size:15px}
+.why li{display:flex;gap:8px;align-items:center}
+.why .y{color:var(--mintd)}.why .no{color:var(--mute)}
+.why svg{width:18px;height:18px}
+.samples{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;bottom:24px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 18px;display:flex;gap:14px;align-items:center;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+.toast button{background:transparent;border:1px solid currentColor;color:inherit;border-radius:10px;min-height:38px;padding:0 12px;font-weight:600;cursor:pointer}
+.toast[hidden]{display:none}
+.note{font-size:13px;color:var(--mute);margin-top:28px}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 16px "Space Grotesk",sans-serif;flex:none}
+.alts{margin-top:12px}
+@media (max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}.match .mb{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ aside{display:none}
+ .top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:20;background:var(--side);color:#f3f3f3;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+ .top .brand{padding:0;font-size:19px}
+ .top .btn{min-height:40px;background:var(--mint);color:#0b0b10;border-color:var(--mint);font-size:14px;padding:0 14px}
+ main{padding:22px 16px 110px}
+ .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--side);padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+ .bnav a{display:grid;justify-items:center;gap:2px;color:#bdbdbd;text-decoration:none;font-size:12px;padding:6px 0;min-height:52px;border-radius:12px;position:relative}
+ .bnav a.on{color:var(--mint)}
+ .bnav a.plus svg{background:var(--mint);color:#0b0b10;border-radius:14px;width:44px;height:34px;padding:6px 11px}
+ .bnav a .ct{position:absolute;top:2px;left:calc(50% + 6px);background:#e0453a;color:#fff;border-radius:99px;font-size:11px;padding:0 6px;font-weight:600}
+ .toast{bottom:92px}
+}
+@media (max-width:640px){
+ .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .hero .big{grid-column:1/-1}
+ .hero>*+*{border-left:0}.hero>:last-child{border-left:1px solid var(--line)}
+ .hero>*{padding:16px 18px}
+ .g2,.g4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .figs>div:first-child{grid-column:1/-1;border-bottom:1px solid var(--line)}
+ .figs>div:nth-child(2){border-left:0;padding-left:0}
+ .prow{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 40px;row-gap:8px}
+ .prow .fm{grid-column:2/4}
+ .prow .x{grid-row:1;grid-column:4}
+ .tl li{grid-template-columns:52px 28px minmax(0,1fr);gap:0 10px}
+ .tl li::before{left:75px}
+ .tl .dt b{font-size:17px}
+ .task{grid-template-columns:44px minmax(0,1fr);}
+ .task .v{grid-column:2;text-align:left}
+ .task .v small{display:inline;margin-left:6px}
+}
+@media (prefers-reduced-motion:no-preference){.chk,.btn,.card{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<div class="shell">
+ <aside>
+  <div class="brand">Recebimentos</div>
+  <div class="ws">Naira · Instalações</div>
+  <nav id="snav"></nav>
+  <div class="foot">
+   <a class="btn mint" href="#notas"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>Subir nota</a>
+   <small>Dados fictícios para demonstração. <a href="#" data-act="reset">Restaurar exemplo</a></small>
+  </div>
+ </aside>
+ <div>
+  <header class="top"><div class="brand">Recebimentos</div><a class="btn" href="#notas">Subir nota</a></header>
+  <main id="app"></main>
+ </div>
+</div>
+<nav class="bnav" id="bnav"></nav>
+<div class="toast" id="toast" hidden role="status"><span id="tmsg"></span><button id="tundo" data-act="undo">Desfazer</button></div>
+
+<script>
+{
+const LEAD={boleto:10,fornecedor:7,pix:0,cartao:0};
+const FORMA={boleto:'Boleto',fornecedor:'Fornecedor',pix:'Pix',cartao:'Cartão'};
+const IC={
+ home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>',
+ users:'<circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+ up:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+ check:'<path d="M5 12l5 5 9-10"/>',
+ back:'<path d="M15 18l-6-6 6-6"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ doc:'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const brl0=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const nfmt=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+const T0=(()=>{const d=new Date();d.setHours(0,0,0,0);return d})();
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const D=n=>add(iso(T0),n);
+const diff=s=>Math.round((pd(s)-T0)/864e5);
+const dm=s=>{const d=pd(s);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
+const dmy=s=>{const d=pd(s);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`};
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const DIA=['dom','seg','ter','qua','qui','sex','sáb'];
+const rel=s=>{const n=diff(s);return n===0?'hoje':n===1?'amanhã':n===-1?'ontem':n>0?`em ${n} dias`:`há ${-n} dias`};
+const digits=s=>String(s||'').replace(/\D/g,'');
+const parseMoney=s=>{s=String(s||'').replace(/[R$\s]/g,'');if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const v=Number(s);return isFinite(v)?Math.round(v*100)/100:0};
+const ini=n=>n.split(/\s+/).filter(w=>w.length>2||/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+
+/* ---------- dados de exemplo ---------- */
+function seed(){
+ const clients=[
+  {id:'c1',nome:'Marcos Oliveira',doc:'318.442.907-15',tel:'(19) 95550-2183',cidade:'Campinas'},
+  {id:'c2',nome:'Padaria Pão Dourado Ltda',doc:'27.118.364/0001-02',tel:'(19) 5550-8890',cidade:'Valinhos'},
+  {id:'c3',nome:'Juliana Ramos',doc:'402.981.336-40',tel:'(19) 95550-2208',cidade:'Campinas'},
+  {id:'c4',nome:'Clínica Sorriso Vivo',doc:'33.507.221/0001-77',tel:'(19) 5550-4412',cidade:'Paulínia'},
+  {id:'c5',nome:'Roberto Ferreira',doc:'256.730.118-92',tel:'(19) 95550-7731',cidade:'Sumaré'},
+  {id:'c6',nome:'Condomínio Residencial Ipês',doc:'08.934.552/0001-30',tel:'(19) 5550-1020',cidade:'Campinas'},
+  {id:'c7',nome:'Fernanda Costa',doc:'371.205.664-08',tel:'(19) 95550-6604',cidade:'Hortolândia'},
+  {id:'c8',nome:'Auto Center Primo',doc:'19.662.408/0001-51',tel:'(19) 5550-3377',cidade:'Indaiatuba'}];
+ let nota=1001;
+ const mk=(id,cid,desc,off,parts)=>{
+  const parcelas=parts.map(([valor,v,forma,o={}],i)=>{
+   const past=v<0||o.feito;
+   const p={id:id+'-'+(i+1),n:i+1,valor,venc:D(v),forma,feito:!!past,nota:null,naoPagou:!!o.np,recebidoDepois:false};
+   if(forma==='boleto'&&past)p.nota=nota++;
+   return p});
+  return{id,cid,desc,data:D(off),total:parcelas.reduce((a,p)=>a+p.valor,0),parcelas}};
+ const serie=(n,val,start,step,forma,extra={})=>Array.from({length:n},(_,i)=>[val,start+i*step,forma,extra[i]||{}]);
+ const sales=[
+  mk('s1','c1','Instalação · casa nova',-35,[[3000,-5,'fornecedor'],[3000,25,'fornecedor'],[2000,55,'boleto'],[2000,85,'boleto']]),
+  mk('s2','c2','Instalação · loja e cozinha',-92,serie(10,1800,-62,30,'boleto',{2:{np:1}})),
+  mk('s3','c3','Instalação · apartamento',-20,serie(4,1600,10,30,'boleto')),
+  mk('s4','c4','Instalação · 3 consultórios',-45,[[4000,-15,'pix'],...serie(5,4000,15,30,'boleto')]),
+  mk('s5','c5','Instalação · área gourmet',-34,[[2500,-30,'cartao'],[3000,3,'fornecedor'],[3000,33,'boleto']]),
+  mk('s6','c6','Instalação · áreas comuns',-172,serie(10,3200,-142,30,'boleto',{4:{np:1}})),
+  mk('s7','c7','Instalação · sala e quartos',-55,serie(3,1400,-25,30,'pix')),
+  mk('s8','c8','Instalação · oficina',-90,serie(4,3000,-60,30,'boleto',{2:{feito:1}}))];
+ return{clients,sales,seq:20,nota};
+}
+
+let S=seed(),draft=null,nf=null,undoSnap=null,ttimer=null,q='';
+
+/* ---------- regras ---------- */
+const all=()=>S.sales.flatMap(s=>s.parcelas.map(p=>({p,s,c:cli(s.cid)})));
+const cli=id=>S.clients.find(c=>c.id===id);
+const sale=id=>S.sales.find(s=>s.id===id);
+const find=pid=>all().find(x=>x.p.id===pid);
+function status(p){
+ if(p.naoPagou&&!p.recebidoDepois)return'atrasado';
+ if(p.recebidoDepois)return'recebido';
+ const n=diff(p.venc);return n<0?'recebido':n===0?'hoje':'aberto'}
+const STL={recebido:'Recebido',atrasado:'Não pagou',hoje:'Vence hoje',aberto:'A receber'};
+const due=p=>add(p.venc,-LEAD[p.forma]);
+function taskText(p){
+ if(p.forma==='boleto')return p.nota?`Enviar a nota nº ${p.nota} para a Factor`:'Tirar a nota e enviar para a Factor';
+ if(p.forma==='fornecedor')return'Encaminhar o boleto do fornecedor ao cliente';
+ if(p.forma==='pix')return'Cobrar o Pix e confirmar o recebimento';
+ return'Confirmar o recebimento no cartão'}
+const hasTask=p=>{const st=status(p);return st==='aberto'||st==='hoje'};
+const tasks=()=>all().filter(x=>hasTask(x.p)&&!x.p.feito).sort((a,b)=>due(a.p).localeCompare(due(b.p)));
+const atrasados=()=>all().filter(x=>status(x.p)==='atrasado').sort((a,b)=>a.p.venc.localeCompare(b.p.venc));
+const sum=a=>a.reduce((t,x)=>t+x.p.valor,0);
+
+/* ---------- ações ---------- */
+function snap(){undoSnap=JSON.stringify(S)}
+function toast(msg,undo=true){
+ const t=document.getElementById('toast');document.getElementById('tmsg').textContent=msg;
+ document.getElementById('tundo').hidden=!undo;t.hidden=false;clearTimeout(ttimer);ttimer=setTimeout(()=>t.hidden=true,5000)}
+const ACT={
+ done(el){const x=find(el.dataset.p);snap();x.p.feito=!x.p.feito;render();toast(x.p.feito?`Feito: ${x.c.nome.split(' ')[0]}, parcela ${x.p.n}`:'Pendência reaberta')},
+ np(el){const x=find(el.dataset.p);snap();x.p.naoPagou=true;x.p.recebidoDepois=false;render();toast(`Parcela de ${x.c.nome.split(' ')[0]} foi para os atrasados`)},
+ rec(el){const x=find(el.dataset.p);snap();x.p.recebidoDepois=true;render();toast(`Recebido: ${brl(x.p.valor)} de ${x.c.nome.split(' ')[0]}`)},
+ undo(){if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;render();document.getElementById('toast').hidden=true}},
+ reset(){snap();S=seed();draft=null;nf=null;location.hash='inicio';render();toast('Exemplo restaurado')},
+ gen(){readDraft();const tot=parseMoney(draft.total),n=Math.max(1,Math.min(36,+draft.n||1));
+  const base=Math.floor(tot/n*100)/100;draft.rows=Array.from({length:n},(_,i)=>({venc:add(draft.data,(+draft.first||0)+i*(+draft.step||30)),valor:i===n-1?Math.round((tot-base*(n-1))*100)/100:base,forma:draft.forma}));draft.err='';render()},
+ addrow(){readDraft();const last=draft.rows[draft.rows.length-1];draft.rows.push({venc:last?add(last.venc,+draft.step||30):add(draft.data,30),valor:Math.max(0,Math.round((parseMoney(draft.total)-draft.rows.reduce((a,r)=>a+r.valor,0))*100)/100),forma:last?last.forma:draft.forma});render()},
+ delrow(el){readDraft();draft.rows.splice(+el.dataset.i,1);render()},
+ ex(){readDraft();if(!parseMoney(draft.total))draft.total='10.000,00';const t=parseMoney(draft.total);const h=Math.round(t/4*100)/100;
+  draft.rows=[[30,'fornecedor'],[60,'fornecedor'],[90,'boleto'],[120,'boleto']].map(([o,f],i)=>({venc:add(draft.data,o),valor:i===3?Math.round((t-h*3)*100)/100:h,forma:f}));render()},
+ save(){readDraft();const e=valid();if(e){draft.err=e;render();return}
+  snap();let cid=draft.cid;
+  if(cid==='__novo'){cid='c'+(++S.seq);S.clients.push({id:cid,nome:draft.nome.trim(),doc:draft.doc.trim(),tel:draft.tel.trim(),cidade:''})}
+  const id='s'+(++S.seq);
+  const parcelas=draft.rows.map((r,i)=>({id:id+'-'+(i+1),n:i+1,valor:r.valor,venc:r.venc,forma:r.forma,feito:diff(r.venc)<0,nota:null,naoPagou:false,recebidoDepois:false}));
+  S.sales.unshift({id,cid,desc:draft.desc.trim()||'Instalação',data:draft.data,total:parseMoney(draft.total),parcelas});
+  const nt=parcelas.filter(p=>!p.feito).length;draft=null;location.hash='venda-'+id;toast(`Venda criada. ${nt} ${nt===1?'pendência agendada':'pendências agendadas'}.`)},
+ sample(el){const s=samples()[+el.dataset.i];if(s)loadXml(s.xml,s.file)},
+ pick(el){nf.pick=el.dataset.p;nf.showAlts=false;render()},
+ alts(){nf.showAlts=!nf.showAlts;render()},
+ confirm(){const x=find(nf.pick);snap();x.p.nota=nf.data.num;nf.done=x.p.id;render();toast(`Nota ${nf.data.num} vinculada à parcela ${x.p.n} de ${x.c.nome.split(' ')[0]}`)},
+ sent(el){const x=find(el.dataset.p);snap();x.p.feito=true;render();toast('Marcado como enviado para a Factor')},
+ clearnf(){nf=null;render()}
+};
+
+/* ---------- layout ---------- */
+const NAV=[['inicio','Hoje','home'],['vendas','Vendas','list'],['nova','Nova venda','plus'],['atrasados','Atrasados','alert'],['clientes','Clientes','users']];
+function navs(r){
+ const sec=r.startsWith('venda-')?'vendas':r.startsWith('cliente')?'clientes':r.startsWith('nova')?'nova':r;
+ const n=atrasados().length;
+ document.getElementById('snav').innerHTML=[...NAV,['notas','Subir nota','up']].filter(x=>x[0]!=='notas').map(([k,l,i])=>`<a href="#${k}" class="${sec===k?'on':''}">${ic(i)}${l}${k==='atrasados'&&n?`<span class="ct">${n}</span>`:''}</a>`).join('')+`<a href="#notas" class="${sec==='notas'?'on':''}">${ic('doc')}Notas</a>`;
+ document.getElementById('bnav').innerHTML=NAV.map(([k,l,i])=>`<a href="#${k}" class="${sec===k?'on':''} ${k==='nova'?'plus':''}">${ic(i)}<span>${k==='nova'?'Nova':l}</span>${k==='atrasados'&&n?`<span class="ct">${n}</span>`:''}</a>`).join('');
+}
+
+function taskRow(x,showClient=true){
+ const p=x.p,d=diff(due(p)),dd=d<0?`<span class="late">atrasada ${-d} ${-d===1?'dia':'dias'}</span>`:d===0?'<b>hoje</b>':`${DIA[pd(due(p)).getDay()]}, ${dm(due(p))}`;
+ return `<div class="task ${p.feito?'done':''}">
+  <button class="chk ${p.feito?'on':''}" data-act="done" data-p="${p.id}" aria-label="Marcar como feito">${ic('check')}</button>
+  <div><div class="t">${esc(taskText(p))}</div>
+  <div class="m">${showClient?`<a href="#venda-${x.s.id}">${esc(x.c.nome)}</a> · `:''}parcela ${p.n}/${x.s.parcelas.length} · <span class="tag ${p.forma}">${FORMA[p.forma]}</span> · ${dd}</div></div>
+  <div class="v">${brl(p.valor)}<small>vence ${dm(p.venc)}</small></div></div>`}
+
+function home(){
+ const ts=tasks(),hoje=ts.filter(x=>diff(due(x.p))<=0),sem=ts.filter(x=>{const d=diff(due(x.p));return d>0&&d<=7}),dep=ts.filter(x=>{const d=diff(due(x.p));return d>7&&d<=30}),mais=ts.length-hoje.length-sem.length-dep.length;
+ const A=all(),aberto=A.filter(x=>['aberto','hoje'].includes(status(x.p))),at=atrasados();
+ const prox30=aberto.filter(x=>diff(x.p.venc)<=30);
+ const mes=T0.getMonth(),ano=T0.getFullYear();
+ const recMes=A.filter(x=>status(x.p)==='recebido'&&pd(x.p.venc).getMonth()===mes&&pd(x.p.venc).getFullYear()===ano);
+ const recent=A.filter(x=>{const d=diff(x.p.venc);return d<=0&&d>=-7&&!x.p.naoPagou}).sort((a,b)=>b.p.venc.localeCompare(a.p.venc));
+ const months=Array.from({length:6},(_,i)=>{const d=new Date(ano,mes+i,1);const v=sum(aberto.filter(x=>{const e=pd(x.p.venc);return e.getMonth()===d.getMonth()&&e.getFullYear()===d.getFullYear()}));return[MES[d.getMonth()],v]});
+ const mx=Math.max(...months.map(m=>m[1]),1);
+ const h=T0.getHours?new Date().getHours():12;
+ const grp=(t,arr,empty)=>`<div class="grp"><h3><b>${t}</b>${arr.length?`${arr.length} ${arr.length===1?'tarefa':'tarefas'}`:''}</h3>${arr.length?arr.map(x=>taskRow(x)).join(''):`<div class="empty">${empty}</div>`}</div>`;
+ return `<div class="head"><div><h1>${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}, Naira</h1><p>${DIA[T0.getDay()]}, ${T0.getDate()} de ${MES[mes]}. ${hoje.length?`Você tem ${hoje.length} ${hoje.length===1?'coisa':'coisas'} para fazer hoje.`:'Nada pendente para hoje.'}</p></div><a class="btn pri" href="#nova">${ic('plus')}Nova venda</a></div>
+ <div class="hero">
+  <div class="big"><div class="lbl">Entra nos próximos 30 dias</div><div class="num">${brl0(sum(prox30))}</div><div class="sub">${prox30.length} parcelas · total a receber ${brl0(sum(aberto))}</div></div>
+  <div><div class="lbl" style="color:var(--mute)">Recebido em ${MES[mes]}</div><div class="num">${brl0(sum(recMes))}</div><div class="sub" style="color:var(--mute)">${recMes.length} parcelas</div></div>
+  <a href="#atrasados" class="alert" style="text-decoration:none"><div class="lbl" style="color:var(--mute)">Em atraso</div><div class="num">${brl0(sum(at))}</div><div class="sub" style="color:var(--mute)">${at.length} ${at.length===1?'parcela':'parcelas'} · ver lista</div></a>
+ </div>
+ <div class="cols">
+  <section><h2>O que fazer</h2>
+   ${grp('Hoje',hoje,'Tudo em dia. Nenhuma pendência para hoje.')}
+   ${grp('Esta semana',sem,'Nada para os próximos 7 dias.')}
+   ${dep.length?grp('Próximas semanas',dep,''):''}
+   ${mais>0?`<p class="note">E mais ${mais} pendências agendadas para depois. Elas aparecem aqui quando chegar a hora.</p>`:''}
+  </section>
+  <section>
+   <div class="panel"><h2>Venceu agora</h2><p style="margin:-6px 0 8px;color:var(--mute);font-size:14px">Contam como pagas. Se a Factor avisar que não pagou, toque em "Não pagou".</p>
+    ${recent.length?recent.map(x=>`<div class="row"><div class="grow"><a href="#venda-${x.s.id}" style="text-decoration:none;font-weight:600">${esc(x.c.nome)}</a><div class="m">${brl(x.p.valor)} · ${FORMA[x.p.forma]} · venceu ${rel(x.p.venc)}</div></div><button class="btn sm warn" data-act="np" data-p="${x.p.id}">Não pagou</button></div>`).join(''):'<div class="m">Nenhum vencimento nos últimos 7 dias.</div>'}
+   </div>
+   <div class="panel"><h2>A receber por mês</h2><div class="bars">${months.map(([m,v])=>`<div class="bar"><span>${m}</span><i style="width:${Math.max(2,v/mx*100)}%"></i><span>${brl0(v)}</span></div>`).join('')}</div></div>
+   <a class="card" href="#notas" style="display:flex;gap:14px;align-items:center">${ic('up')}<div><b>Tirou uma nota no Emitiva?</b><div class="m">Suba o XML e eu acho a parcela certa.</div></div></a>
+  </section>
+ </div>`}
+
+function progress(ps){
+ const tot=ps.reduce((a,p)=>a+p.valor,0)||1,r=ps.filter(p=>status(p)==='recebido'),a=ps.filter(p=>status(p)==='atrasado'),o=ps.filter(p=>['aberto','hoje'].includes(status(p)));
+ const s=l=>l.reduce((t,p)=>t+p.valor,0);
+ return `<div class="prog"><span class="r" style="width:${s(r)/tot*100}%"></span><span class="a" style="width:${s(a)/tot*100}%"></span></div>
+ <div class="legend"><span>Recebido <b>${brl0(s(r))}</b></span>${a.length?`<span style="color:var(--red)">Atrasado <b style="color:var(--red)">${brl0(s(a))}</b></span>`:''}<span>A receber <b>${brl0(s(o))}</b></span></div>`}
+
+function saleCard(s,withClient=true){
+ const nx=s.parcelas.find(p=>['aberto','hoje'].includes(status(p)));
+ const c=cli(s.cid);
+ return `<a class="card" href="#venda-${s.id}"><div class="top2"><div><h3><b>${withClient?esc(c.nome):esc(s.desc)}</b></h3><div class="m">${withClient?esc(s.desc)+' · ':''}${s.parcelas.length}x · venda em ${dmy(s.data)}</div></div><div class="num">${brl(s.total)}</div></div>${progress(s.parcelas)}${nx?`<div class="m" style="margin-top:6px">Próxima: ${brl(nx.valor)} em ${dm(nx.venc)} (${rel(nx.venc)}) · ${FORMA[nx.forma]}</div>`:'<div class="m" style="margin-top:6px">Sem parcelas em aberto</div>'}</a>`}
+
+function vendas(){
+ const k=q.toLowerCase();
+ const list=S.sales.filter(s=>!k||(cli(s.cid).nome+' '+s.desc).toLowerCase().includes(k));
+ return `<div class="head"><div><h1>Vendas</h1><p>${S.sales.length} vendas · ${brl0(S.sales.reduce((a,s)=>a+s.total,0))} no total</p></div><a class="btn pri" href="#nova">${ic('plus')}Nova venda</a></div>
+ <input class="search" id="q" type="search" placeholder="Buscar cliente ou venda" value="${esc(q)}" aria-label="Buscar">
+ <div class="list" style="margin-top:18px">${list.map(s=>saleCard(s)).join('')||'<div class="empty">Nenhuma venda encontrada.</div>'}</div>`}
+
+function parcelCard(p,s){
+ const st=status(p),d=diff(p.venc);
+ const task=hasTask(p)?`<div class="todo"><button class="chk ${p.feito?'on':''}" data-act="done" data-p="${p.id}" aria-label="Marcar como feito">${ic('check')}</button><div class="grow" style="flex:1"><span style="${p.feito?'text-decoration:line-through;color:var(--mute)':'font-weight:600'}">${esc(taskText(p))}</span><div style="font-size:13px;color:var(--mute)">${p.feito?'Feito':`Até ${dm(due(p))} (${rel(due(p))})`}</div></div></div>`:'';
+ const stTxt=st==='recebido'?(p.recebidoDepois?'Recebido após atraso':'Recebido'):st==='atrasado'?`Não pagou · ${-d} ${-d===1?'dia':'dias'} de atraso`:st==='hoje'?'Vence hoje':`Vence ${rel(p.venc)}`;
+ const acts=[];
+ if(st==='atrasado')acts.push(`<button class="btn sm pri" data-act="rec" data-p="${p.id}">Recebeu</button>`);
+ if(st==='hoje'||(st==='recebido'&&!p.recebidoDepois&&d>=-30))acts.push(`<button class="btn sm warn" data-act="np" data-p="${p.id}">Não pagou</button>`);
+ if(p.forma==='boleto'&&!p.nota&&hasTask(p)&&!p.feito)acts.push(`<a class="btn sm" href="#notas">${ic('up')}Subir XML da nota</a>`);
+ return `<div class="pc ${st}"><div class="top2"><div><span class="val">${brl(p.valor)}</span> <span style="color:var(--mute);font-size:14px">parcela ${p.n} de ${s.parcelas.length}</span></div><span class="st ${st}">${stTxt}</span></div>
+ <div class="sub"><span class="tag ${p.forma}">${FORMA[p.forma]}</span>${p.nota?`<span>${ic('doc','i" style="width:16px;height:16px;vertical-align:-3px')} NFS-e nº ${p.nota}</span>`:''}${st==='recebido'&&!p.recebidoDepois?'<span>pago no vencimento</span>':''}</div>
+ ${task}${acts.length?`<div class="acts">${acts.join('')}</div>`:''}</div>`}
+
+function venda(id){
+ const s=sale(id);if(!s)return notFound();const c=cli(s.cid);
+ return `<a class="back" href="#vendas">${ic('back')}Vendas</a>
+ <div class="head"><div><h1>${esc(c.nome)}</h1><p>${esc(s.desc)} · venda em ${dmy(s.data)} · <a href="#cliente-${c.id}">ver ficha do cliente</a></p></div><div class="num" style="font-size:32px;font-weight:700">${brl(s.total)}</div></div>
+ ${progress(s.parcelas)}
+ <h2 style="margin-top:32px">Parcelas</h2>
+ <ol class="tl">${s.parcelas.map(p=>{const st=status(p),d=pd(p.venc);return `<li><div class="dt"><b>${pad(d.getDate())} ${MES[d.getMonth()]}</b><span>${d.getFullYear()}</span></div><div class="dot ${st}">${st==='recebido'?ic('check'):st==='atrasado'?ic('x'):''}</div>${parcelCard(p,s)}</li>`}).join('')}</ol>`}
+
+function clientes(){
+ const k=q.toLowerCase();
+ const list=S.clients.filter(c=>!k||(c.nome+' '+c.doc).toLowerCase().includes(k));
+ return `<div class="head"><div><h1>Clientes</h1><p>${S.clients.length} clientes</p></div></div>
+ <input class="search" id="q" type="search" placeholder="Buscar por nome ou CPF/CNPJ" value="${esc(q)}" aria-label="Buscar">
+ <div class="list" style="margin-top:18px">${list.map(c=>{const ps=S.sales.filter(s=>s.cid===c.id).flatMap(s=>s.parcelas);const ab=ps.filter(p=>['aberto','hoje'].includes(status(p))),at=ps.filter(p=>status(p)==='atrasado');
+  return `<a class="card" href="#cliente-${c.id}" style="display:flex;gap:14px;align-items:center"><div class="avatar">${esc(ini(c.nome))}</div><div style="flex:1"><div class="top2"><b>${esc(c.nome)}</b><span class="num" style="font-size:17px">${brl0(ab.reduce((a,p)=>a+p.valor,0))}</span></div><div class="m">${esc(c.doc)} · a receber${at.length?` · <span class="late">${at.length} em atraso</span>`:''}</div></div></a>`}).join('')||'<div class="empty">Nenhum cliente encontrado.</div>'}</div>`}
+
+function cliente(id){
+ const c=cli(id);if(!c)return notFound();
+ const ss=S.sales.filter(s=>s.cid===id),xs=ss.flatMap(s=>s.parcelas.map(p=>({p,s,c})));
+ const ab=xs.filter(x=>['aberto','hoje'].includes(status(x.p))),at=xs.filter(x=>status(x.p)==='atrasado'),rc=xs.filter(x=>status(x.p)==='recebido');
+ const pend=xs.filter(x=>hasTask(x.p)&&!x.p.feito).sort((a,b)=>due(a.p).localeCompare(due(b.p)));
+ return `<a class="back" href="#clientes">${ic('back')}Clientes</a>
+ <div class="head"><div style="display:flex;gap:16px;align-items:center"><div class="avatar" style="width:60px;height:60px;font-size:20px">${esc(ini(c.nome))}</div><div><h1>${esc(c.nome)}</h1><p>${esc(c.doc)}${c.tel?' · '+esc(c.tel):''}${c.cidade?' · '+esc(c.cidade):''}</p></div></div><a class="btn" href="#nova-${c.id}">${ic('plus')}Nova venda</a></div>
+ <div class="figs"><div><div class="lbl">A receber</div><div class="num">${brl0(sum(ab))}</div></div><div><div class="lbl">Recebido</div><div class="num">${brl0(sum(rc))}</div></div><div><div class="lbl">Em atraso</div><div class="num" style="${at.length?'color:var(--red)':''}">${brl0(sum(at))}</div></div></div>
+ <div class="cols"><section>
+  ${at.length?`<h2 class="late">Em atraso</h2>${at.map(x=>`<div class="row"><div class="grow"><b>${brl(x.p.valor)}</b> · parcela ${x.p.n}/${x.s.parcelas.length}<div class="m">venceu ${dm(x.p.venc)} (${rel(x.p.venc)}) · ${FORMA[x.p.forma]}</div></div><button class="btn sm pri" data-act="rec" data-p="${x.p.id}">Recebeu</button></div>`).join('')}<div style="height:24px"></div>`:''}
+  <h2>Pendências deste cliente</h2>${pend.length?pend.map(x=>taskRow(x,false)).join(''):'<div class="empty">Nenhuma pendência em aberto.</div>'}
+ </section><section><h2>Vendas</h2><div class="list">${ss.map(s=>saleCard(s,false)).join('')}</div></section></div>`}
+
+function atrasadosV(){
+ const at=atrasados();
+ return `<div class="head"><div><h1>Atrasados</h1><p>${at.length?`${at.length} ${at.length===1?'parcela':'parcelas'} · ${brl(sum(at))} para cobrar`:'Ninguém em atraso.'}</p></div></div>
+ ${at.length?`<div class="list">${at.map(x=>{const d=-diff(x.p.venc);return `<div class="card" style="border-color:var(--red)"><div class="top2"><div><a href="#cliente-${x.c.id}" style="text-decoration:none"><h3><b>${esc(x.c.nome)}</b></h3></a><div class="m">${esc(x.c.tel||'')} · ${esc(x.s.desc)}</div></div><div class="num">${brl(x.p.valor)}</div></div>
+ <div class="m" style="margin:8px 0 12px"><span class="late">${d} ${d===1?'dia':'dias'} de atraso</span> · venceu ${dmy(x.p.venc)} · parcela ${x.p.n}/${x.s.parcelas.length} · ${FORMA[x.p.forma]}${x.p.nota?` · NFS-e nº ${x.p.nota}`:''}</div>
+ <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-act="rec" data-p="${x.p.id}">${ic('check')}Recebeu</button><a class="btn sm" href="#venda-${x.s.id}">Ver venda</a></div></div>`}).join('')}</div>`:`<div class="empty">Quando a Factor avisar que alguém não pagou, marque "Não pagou" na parcela e ela aparece aqui.</div>`}
+ <p class="note">As parcelas contam como pagas no vencimento. Só entra aqui o que você marcar como "Não pagou".</p>`}
+
+/* ---------- nova venda ---------- */
+function newDraft(cid=''){return{cid,nome:'',doc:'',tel:'',desc:'',data:iso(T0),total:'',n:4,first:30,step:30,forma:'boleto',rows:[],err:''}}
+function readDraft(){
+ const g=id=>document.getElementById(id);if(!g('nv-data'))return;
+ for(const k of['cid','nome','doc','tel','desc','data','total','n','first','step','forma'])if(g('nv-'+k))draft[k]=g('nv-'+k).value;
+ document.querySelectorAll('.prow').forEach((r,i)=>{const row=draft.rows[i];if(!row)return;row.venc=r.querySelector('[data-f=venc]').value||row.venc;row.valor=parseMoney(r.querySelector('[data-f=valor]').value);row.forma=r.querySelector('[data-f=forma]').value})}
+function valid(){
+ if(!draft.cid)return'Escolha o cliente.';
+ if(draft.cid==='__novo'&&!draft.nome.trim())return'Digite o nome do novo cliente.';
+ const t=parseMoney(draft.total);if(!t)return'Digite o valor total da venda.';
+ if(!draft.rows.length)return'Monte as parcelas antes de salvar.';
+ if(draft.rows.some(r=>!r.venc||!r.valor))return'Toda parcela precisa de valor e vencimento.';
+ const s=draft.rows.reduce((a,r)=>a+r.valor,0);if(Math.abs(s-t)>.009)return`A soma das parcelas (${brl(s)}) não bate com o total (${brl(t)}).`;
+ return''}
+const hint=r=>r.venc?`Vai lembrar você: ${taskText({forma:r.forma,nota:null}).toLowerCase()} até ${dm(add(r.venc,-LEAD[r.forma]))}`:'';
+function sumLine(){
+ const t=parseMoney(draft.total),s=draft.rows.reduce((a,r)=>a+r.valor,0),d=Math.round((t-s)*100)/100;
+ return `<span>Soma das parcelas: <b>${brl(s)}</b></span>${!t?'':Math.abs(d)<.01?'<span class="ok">Confere com o total</span>':`<span class="bad">${d>0?'Falta':'Passou'} ${brl(Math.abs(d))}</span>`}`}
+function nova(cid){
+ if(!draft||(cid&&draft.cid!==cid&&!draft.rows.length))draft=newDraft(cid||'');
+ const d=draft;
+ return `<a class="back" href="#inicio">${ic('back')}Voltar</a>
+ <div class="head"><div><h1>Nova venda</h1><p>Monte as parcelas do jeito que você combinou com o cliente.</p></div></div>
+ <div class="form">
+  <div class="sec"><h2>Cliente e valor</h2><p>Quem comprou e quanto foi a venda.</p>
+   <div class="g2">
+    <label class="f">Cliente<select class="in" id="nv-cid"><option value="">Escolha…</option>${S.clients.map(c=>`<option value="${c.id}" ${d.cid===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}<option value="__novo" ${d.cid==='__novo'?'selected':''}>+ Novo cliente</option></select></label>
+    <label class="f">Descrição <span class="h">opcional</span><input class="in" id="nv-desc" value="${esc(d.desc)}" placeholder="Ex.: Instalação · casa nova"></label>
+   </div>
+   ${d.cid==='__novo'?`<div class="g2" style="margin-top:14px"><label class="f">Nome do cliente<input class="in" id="nv-nome" value="${esc(d.nome)}"></label><label class="f">CPF ou CNPJ<input class="in" id="nv-doc" value="${esc(d.doc)}" inputmode="numeric"></label><label class="f">Telefone <span class="h">opcional</span><input class="in" id="nv-tel" value="${esc(d.tel)}" inputmode="tel"></label></div>`:''}
+   <div class="g2" style="margin-top:14px">
+    <label class="f">Valor total<input class="in" id="nv-total" value="${esc(d.total)}" inputmode="decimal" placeholder="10.000,00"></label>
+    <label class="f">Data da venda<input class="in" type="date" id="nv-data" value="${esc(d.data)}"></label>
+   </div>
+  </div>
+  <div class="sec"><h2>Parcelas</h2><p>Sugira uma divisão e depois ajuste valor, data e forma de cada parcela.</p>
+   <div class="g4">
+    <label class="f">Nº de parcelas<input class="in" id="nv-n" type="number" min="1" max="36" value="${esc(d.n)}"></label>
+    <label class="f">1ª vence em (dias)<input class="in" id="nv-first" type="number" min="0" value="${esc(d.first)}"></label>
+    <label class="f">Intervalo (dias)<input class="in" id="nv-step" type="number" min="1" value="${esc(d.step)}"></label>
+    <label class="f">Forma<select class="in" id="nv-forma">${Object.entries(FORMA).map(([k,v])=>`<option value="${k}" ${d.forma===k?'selected':''}>${v}</option>`).join('')}</select></label>
+   </div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" data-act="gen">Sugerir parcelas iguais</button><button class="btn" data-act="ex">30/60 no fornecedor, 90/120 em boleto</button></div>
+   ${d.rows.length?`<div style="margin-top:18px">${d.rows.map((r,i)=>`<div class="prow"><span class="n">${i+1}</span>
+     <input class="in" type="date" data-f="venc" value="${esc(r.venc)}" aria-label="Vencimento da parcela ${i+1}">
+     <input class="in" data-f="valor" inputmode="decimal" value="${nfmt(r.valor)}" aria-label="Valor da parcela ${i+1}">
+     <select class="in fm" data-f="forma" aria-label="Forma da parcela ${i+1}">${Object.entries(FORMA).map(([k,v])=>`<option value="${k}" ${r.forma===k?'selected':''}>${v}</option>`).join('')}</select>
+     <button class="x" data-act="delrow" data-i="${i}" aria-label="Remover parcela ${i+1}">×</button>
+     <div class="hint">${esc(hint(r))}</div></div>`).join('')}
+    <button class="btn sm" data-act="addrow" style="margin-top:12px">${ic('plus')}Adicionar parcela</button>
+    <div class="sum" id="sumline">${sumLine()}</div></div>`:''}
+  </div>
+  ${d.err?`<div class="err">${esc(d.err)}</div>`:''}
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn mint" data-act="save" style="min-width:180px">Salvar venda</button><a class="btn" href="#inicio">Cancelar</a></div>
+ </div>`}
+
+/* ---------- notas ---------- */
+function xmlFor(x,num){
+ const doc=digits(x.c.doc),tag=doc.length>11?'CNPJ':'CPF',d=pd(x.p.venc);
+ return `<?xml version="1.0" encoding="UTF-8"?>
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.00"><infNFSe Id="NFS${num}"><nNFSe>${num}</nNFSe><dhProc>${iso(T0)}T10:12:00-03:00</dhProc>
+<DPS><infDPS><dhEmi>${iso(T0)}T10:11:00-03:00</dhEmi><prest><CNPJ>41228730000190</CNPJ><xNome>NAIRA INSTALACOES LTDA</xNome></prest>
+<toma><${tag}>${doc}</${tag}><xNome>${x.c.nome.toUpperCase()}</xNome></toma>
+<serv><cServ><cTribNac>070201</cTribNac><xDescServ>SERVICO DE INSTALACAO - PARCELA ${x.p.n}/${x.s.parcelas.length}. BOLETO PARA ${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}</xDescServ></cServ></serv>
+<valores><vServPrest><vServ>${x.p.valor.toFixed(2)}</vServ></vServPrest></valores></infDPS></DPS></infNFSe></NFSe>`}
+function samples(){
+ const c=all().filter(x=>x.p.forma==='boleto'&&!x.p.nota&&hasTask(x.p)).sort((a,b)=>a.p.venc.localeCompare(b.p.venc));
+ return c.slice(0,2).map((x,i)=>({x,file:`NFSe_${S.nota+i}.xml`,xml:xmlFor(x,S.nota+i)}))}
+function parseXml(txt){
+ const doc=new DOMParser().parseFromString(txt,'application/xml');
+ if(doc.getElementsByTagName('parsererror').length)return null;
+ const g=(el,...names)=>{for(const n of names){const e=el.getElementsByTagName(n)[0];if(e)return e.textContent.trim()}return''};
+ const toma=doc.getElementsByTagName('toma')[0]||doc.getElementsByTagName('Tomador')[0]||doc.getElementsByTagName('TomadorServico')[0]||doc;
+ const desc=g(doc,'xDescServ','Discriminacao','discriminacao');
+ const m=desc.match(/BOLETO\s+PARA\s+(\d{2})[-\/.](\d{2})[-\/.](\d{4})/i);
+ return{num:g(doc,'nNFSe','Numero','numero')||'—',doc:digits(g(toma,'CNPJ','CPF','Cnpj','Cpf')),nome:g(toma,'xNome','RazaoSocial'),valor:parseFloat(g(doc,'vServ','ValorServicos','vLiq'))||0,desc,boleto:m?`${m[3]}-${m[2]}-${m[1]}`:null}}
+function score(x,n){
+ const r=[[digits(x.c.doc)===n.doc&&!!n.doc,50,`${n.doc.length>11?'CNPJ':'CPF'} do tomador é de ${x.c.nome}`],[Math.abs(x.p.valor-n.valor)<.01,30,`Valor ${brl(n.valor)} igual ao da parcela`],[!!n.boleto&&n.boleto===x.p.venc,30,n.boleto?`"BOLETO PARA ${dmy(n.boleto).replace(/\//g,'-')}" bate com o vencimento`:'O texto não tem "BOLETO PARA"']];
+ return{s:r.reduce((a,[ok,w])=>a+(ok?w:0),0),r}}
+function loadXml(txt,file){
+ const n=parseXml(txt);
+ if(!n){nf={file,bad:true};render();return}
+ const c=all().filter(x=>x.p.forma==='boleto'&&!x.p.nota).map(x=>({x,...score(x,n)})).filter(o=>o.s>0).sort((a,b)=>b.s-a.s||a.x.p.venc.localeCompare(b.x.p.venc));
+ nf={file,data:n,cands:c.slice(0,6).map(o=>o.x.p.id),pick:c[0]&&c[0].s>=50?c[0].x.p.id:null,showAlts:!(c[0]&&c[0].s>=50),done:null};render()}
+function notas(){
+ const sm=samples();
+ let res='';
+ if(nf&&nf.bad)res=`<div class="err" style="margin-top:18px">Não consegui ler ${esc(nf.file)}. Confira se é o XML da NFS-e.</div>`;
+ else if(nf&&nf.done){const x=find(nf.done);res=`<div class="match"><div class="mh"><b>Nota ${esc(nf.data.num)} vinculada</b><span>${esc(x.c.nome)} · parcela ${x.p.n}/${x.s.parcelas.length}</span></div><div class="mb"><div><h3 style="margin-bottom:8px"><b>Próximo passo</b></h3>${x.p.feito?`<p style="margin:0">Enviada para a Factor. A Factor gera o boleto e avisa no dia se não for pago.</p>`:`<p style="margin:0 0 12px">Envie a nota para a Factor gerar o boleto de ${brl(x.p.valor)} com vencimento em ${dmy(x.p.venc)}.</p><button class="btn pri" data-act="sent" data-p="${x.p.id}">${ic('check')}Já enviei para a Factor</button>`}</div><div style="display:flex;gap:10px;flex-wrap:wrap;align-content:start"><a class="btn" href="#venda-${x.s.id}">Ver a venda</a><button class="btn" data-act="clearnf">Subir outra nota</button></div></div></div>`}
+ else if(nf){const n=nf.data,pk=nf.pick&&find(nf.pick),sc=pk&&score(pk,n);
+  const lvl=sc?(sc.s>=110?'Encaixe exato':sc.s>=80?'Encaixe provável':'Confira antes de confirmar'):'';
+  res=`<div class="match"><div class="mh"><b>${pk?lvl:'Não achei a parcela sozinho'}</b><span>${esc(nf.file)}</span></div><div class="mb">
+   <div><h3 style="margin-bottom:8px"><b>O que li na nota</b></h3><dl class="kv"><dt>Número</dt><dd>${esc(n.num)}</dd><dt>Tomador</dt><dd>${esc(n.nome||'—')}</dd><dt>CPF/CNPJ</dt><dd>${esc(n.doc||'—')}</dd><dt>Valor</dt><dd>${brl(n.valor)}</dd><dt>Texto</dt><dd style="font-size:14px">${esc(n.desc||'—')}</dd></dl></div>
+   <div>${pk?`<h3 style="margin-bottom:8px"><b>Parcela sugerida</b></h3><div class="pc"><div class="top2"><b>${esc(pk.c.nome)}</b><span class="val" style="font-size:18px">${brl(pk.p.valor)}</span></div><div class="sub">parcela ${pk.p.n}/${pk.s.parcelas.length} · vence ${dmy(pk.p.venc)} · <span class="tag boleto">Boleto</span></div></div>
+    <ul class="why">${sc.r.map(([ok,,t])=>`<li class="${ok?'y':'no'}">${ok?ic('check'):ic('x')}${esc(t)}</li>`).join('')}</ul>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn mint" data-act="confirm">${ic('check')}Confirmar encaixe</button><button class="btn" data-act="alts">Escolher outra parcela</button><button class="btn" data-act="clearnf">Cancelar</button></div>`:`<p style="margin:0">Escolha a parcela desta nota:</p>`}
+    ${nf.showAlts?`<div class="alts">${(nf.cands.length?nf.cands:all().filter(x=>x.p.forma==='boleto'&&!x.p.nota&&hasTask(x.p)).slice(0,8).map(x=>x.p.id)).filter(id=>id!==nf.pick).map(id=>{const x=find(id);return `<div class="row"><div class="grow"><b>${esc(x.c.nome)}</b><div class="m">${brl(x.p.valor)} · parcela ${x.p.n}/${x.s.parcelas.length} · vence ${dmy(x.p.venc)}</div></div><button class="btn sm" data-act="pick" data-p="${id}">É esta</button></div>`}).join('')||'<div class="m">Nenhuma outra parcela de boleto sem nota.</div>'}</div>`:''}
+   </div></div></div>`}
+ return `<div class="head"><div><h1>Subir nota</h1><p>Tirou a nota no Emitiva? Suba o XML e eu encontro a parcela pelo CPF/CNPJ, pelo valor e pelo "BOLETO PARA" do texto.</p></div></div>
+ ${nf&&!nf.bad?'':`<label class="drop" id="drop">${ic('up')}<b>Arraste o XML aqui ou toque para escolher</b><span style="color:var(--mute);font-size:14px">Arquivo .xml da NFS-e padrão nacional</span><input type="file" id="xml" accept=".xml,text/xml,application/xml"></label>
+ ${sm.length?`<p style="margin:22px 0 0;color:var(--mute);font-size:15px">Sem um XML à mão? Teste com uma nota de exemplo:</p><div class="samples">${sm.map((s,i)=>`<button class="btn" data-act="sample" data-i="${i}">${ic('doc')}${esc(s.file)} · ${esc(s.x.c.nome.split(' ')[0])}</button>`).join('')}</div>`:''}`}
+ ${res}`}
+
+function notFound(){return `<div class="empty">Não encontrei esta página. <a href="#inicio">Voltar ao início</a></div>`}
+
+/* ---------- render ---------- */
+let lastR='';
+function render(){
+ const r=(location.hash||'#inicio').slice(1)||'inicio';
+ if(r!==lastR){if(!/^(vendas|clientes)$/.test(r))q='';if(r!=='notas'&&lastR==='notas')nf=null}
+ const app=document.getElementById('app');
+ app.innerHTML=r==='inicio'?home():r==='vendas'?vendas():r.startsWith('venda-')?venda(r.slice(6)):r==='clientes'?clientes():r.startsWith('cliente-')?cliente(r.slice(8)):r==='nova'?nova(''):r.startsWith('nova-')?nova(r.slice(5)):r==='notas'?notas():r==='atrasados'?atrasadosV():notFound();
+ navs(r);
+ if(r!==lastR)window.scrollTo(0,0);
+ lastR=r;
+}
+
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');if(!el)return;
+ const f=ACT[el.dataset.act];if(!f)return;e.preventDefault();f(el)});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='q'){q=t.value;const pos=t.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(pos,pos);return}
+ if(draft&&t.closest('.form')){readDraft();const sl=document.getElementById('sumline');if(sl)sl.innerHTML=sumLine();
+  const row=t.closest('.prow');if(row){const i=[...document.querySelectorAll('.prow')].indexOf(row);row.querySelector('.hint').textContent=hint(draft.rows[i])}}});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='nv-cid'){readDraft();render()}
+ if(t.dataset&&t.dataset.f==='valor'&&draft){readDraft();t.value=nfmt(parseMoney(t.value))}
+ if(t.id==='xml'&&t.files[0]){const f=t.files[0];f.text().then(x=>loadXml(x,f.name))}});
+document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();d.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d)d.classList.remove('over')});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#drop');if(!d)return;e.preventDefault();const f=e.dataTransfer.files[0];if(f)f.text().then(x=>loadXml(x,f.name))});
+addEventListener('hashchange',render);
+
+const h=window.claude&&window.claude.hot;
+if(h)h.snapshot(()=>{try{readDraft()}catch(e){}return{S,draft}});
+const start=d=>{if(d&&d.S)S=d.S;if(d&&d.draft)draft=d.draft;render()};
+if(h&&h.ready)h.ready(start);else start({});
+}
+</script>
+</body>
+</html>
