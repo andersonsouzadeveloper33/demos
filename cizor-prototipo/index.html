@@ -98,6 +98,14 @@ const BARB = ['p_cleber', 'p_pereira', 'p_eder', 'p_adilson', 'p_lucas', 'p_deiv
 const CATPROS = { Barba: BARB, Cabelo: BARB.concat('fran'), 'Coloração': BARB.concat('fran'), Capilar: ['e_cap'], 'Estética': ['e_est'], Sobrancelha: ['e_sob'], 'Depilação': ['e_dep'], Podologia: ['nubia'], Massagem: ['e_mas'] };
 const BUSY = { e_mas: [[870, 890]] };
 const prosOf = sid => CATPROS[SV[sid].cat] || BARB;
+// Preço próprio do profissional (sobrescreve o preço do serviço). Exemplo ilustrativo.
+const OVR = { p_cleber: { corte: 160, barba: 120, bigode: 100, combo: 230 }, p_eder: { corte: 130 }, p_lucas: { barba: 90 }, fran: { corte: 150 } };
+const priceOf = (sid, pro) => { const b = SV[sid].preco; if (b == null) return null; return (OVR[pro] && OVR[pro][sid] != null) ? OVR[pro][sid] : b; };
+const rangeOf = sid => { const v = prosOf(sid).map(p => priceOf(sid, p)).filter(x => x != null); return v.length ? [Math.min(...v), Math.max(...v)] : [null, null]; };
+const moneyS = v => v == null ? '[PREÇO]' : (v % 1 ? money(v) : 'R$ ' + v.toLocaleString('pt-BR'));
+const rangeTxt = sid => { const [a, b] = rangeOf(sid); return a == null ? money(null) : a === b ? moneyS(a) : moneyS(a) + ' a ' + moneyS(b); };
+function proFor(sid) { const pl = S.time ? plan() : null; const it = pl && pl.items.find(x => x.sid === sid); if (it) return it.pro; const ps = prosOf(sid); if (S.prof && ps.includes(S.prof)) return S.prof; if (ps.length === 1) return ps[0]; return null; }
+const priceTxt = sid => { const pr = proFor(sid); return pr ? moneyS(priceOf(sid, pr)) : rangeTxt(sid); };
 const pName = id => (PROFS.find(x => x[0] === id) || [0, 'profissional'])[1];
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -227,7 +235,7 @@ function photo(img, bg, size, extra) {
 function topBar(step, back) {
   return `<div class="top"><button class="back tap" aria-label="Voltar" onclick="${back}">${ic.back}</button><div class="bar"><i style="width:${step * 33.4}%"></i></div><span style="font-size:12px;color:var(--mut)">${step} de 3</span></div>`;
 }
-function promoOf(base) { if (!base || base.preco == null || base === SV.mass || base.cat === 'Massagem') return null; const de = base.preco + SV.mass.preco; return { nome: base.nome + ' + Massagem', dur: (base.dur || 30) + SV.mass.dur, preco: de - 60, de, img: 'c_masso_costas', promo: true }; }
+function promoOf(base) { if (!base || base.preco == null || base === SV.mass || base.cat === 'Massagem') return null; const bid = Object.keys(SV).find(k => SV[k] === base); const pb = proFor(bid); const de = (pb ? priceOf(bid, pb) : rangeOf(bid)[0]) + SV.mass.preco; return { nome: base.nome + ' + Massagem', dur: (base.dur || 30) + SV.mass.dur, preco: de - 60, de, img: 'c_masso_costas', promo: true }; }
 function chosen() { if (!S.svc) return []; const base = SV[S.svc]; const main = S.combo && promoOf(base) ? promoOf(base) : base; return [main].concat(S.extras.map(id => SV[id])); }
 function freeMin(t) { const [h, m] = t.split(':').map(Number); const end = h < 12 ? 720 : h < 18 ? 1080 : 1260; return end - (h * 60 + m); }
 function plan() {
@@ -255,7 +263,12 @@ function plan() {
   return { clash: false, items: best.items, end: best.end, dur: best.end - start, reordered, wait: best.wait };
 }
 function sugOf(id) { return (EX[id] || ['sobr', 'colorb', 'capmass']).filter(x => x !== id && !(S.combo && x === 'mass')); }
-function totals() { const c = chosen(); return { total: c.reduce((a, v) => a + (v.preco || 0), 0), dur: c.reduce((a, v) => a + (v.dur || 30), 0), names: c.map(v => v.nome).join(' + ') }; }
+function priced() { if (!S.svc) return []; const base = SV[S.svc]; const promo = S.combo ? promoOf(base) : null;
+  const one = sid => { const v = SV[sid]; const pr = proFor(sid); const [mn, mx] = rangeOf(sid); return { sid, nome: v.nome, dur: v.dur, img: v.img, pro: pr, preco: pr ? priceOf(sid, pr) : mn, max: pr ? priceOf(sid, pr) : mx, exato: !!pr || mn === mx }; };
+  const main = promo ? Object.assign(one(S.svc), { nome: promo.nome, dur: promo.dur, img: promo.img, preco: promo.preco, max: promo.preco + (one(S.svc).max - one(S.svc).preco), de: promo.de, promo: true }) : one(S.svc);
+  return [main].concat(S.extras.map(one)); }
+function totals() { const c = priced(); const total = c.reduce((a, v) => a + (v.preco || 0), 0), max = c.reduce((a, v) => a + (v.max || 0), 0); return { total, max, exato: total === max, dur: c.reduce((a, v) => a + (v.dur || 30), 0), names: c.map(v => v.nome).join(' + ') }; }
+const totalTxt = t => t.exato ? money(t.total) : moneyS(t.total) + ' a ' + moneyS(t.max);
 function profInfo() { return PROFS.find(p => p[0] === S.prof); }
 function profPhoto(size, extra) {
   const p = profInfo();
@@ -289,18 +302,18 @@ function home() {
 
 function servico() {
   const chips = CATS.map(([c]) => `<button class="tap chip ${S.cat === c ? 'on' : ''}" onclick="A.chip('${c}')">${c}</button>`).join('');
-  const list = Object.entries(SV).filter(([, v]) => v.cat === S.cat).map(([id, v]) => `<button class="tap up" onclick="A.svc('${id}')" style="padding:0;border-radius:20px;overflow:hidden;background:#fff;text-align:left;border:${S.svc === id ? '2px solid var(--p)' : '1px solid var(--ln)'}">${v.img ? `<img src="${IMG(v.img)}" alt="" style="width:100%;height:150px;object-fit:cover;display:block">` : `<span class="serif" style="height:150px;display:flex;align-items:center;justify-content:center;background:${v.bg};color:#fff;font-size:36px">${v.nome}</span>`}<span style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px"><span><span style="display:block;font-size:16px;font-weight:600;color:var(--ink)">${v.nome}</span><span style="display:block;font-size:13px;color:var(--mut);margin-top:2px">${durTxt(v.dur)}</span></span><span style="font-size:16px;font-weight:600;color:var(--p)">${money(v.preco)}</span></span></button>`).join('');
+  const list = Object.entries(SV).filter(([, v]) => v.cat === S.cat).map(([id, v]) => `<button class="tap up" onclick="A.svc('${id}')" style="padding:0;border-radius:20px;overflow:hidden;background:#fff;text-align:left;border:${S.svc === id ? '2px solid var(--p)' : '1px solid var(--ln)'}">${v.img ? `<img src="${IMG(v.img)}" alt="" style="width:100%;height:150px;object-fit:cover;display:block">` : `<span class="serif" style="height:150px;display:flex;align-items:center;justify-content:center;background:${v.bg};color:#fff;font-size:36px">${v.nome}</span>`}<span style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px"><span><span style="display:block;font-size:16px;font-weight:600;color:var(--ink)">${v.nome}</span><span style="display:block;font-size:13px;color:var(--mut);margin-top:2px">${durTxt(v.dur)}</span></span><span style="text-align:right"><span style="display:block;font-size:16px;font-weight:600;color:var(--p);white-space:nowrap">${rangeTxt(id)}</span>${rangeOf(id)[0] !== rangeOf(id)[1] ? '<span style="display:block;font-size:11px;color:var(--mut);margin-top:2px">varia por profissional</span>' : ''}</span></span></button>`).join('');
   let sheet = '';
   if (S.sheet && S.svc) {
     const v = SV[S.svc];
-    const ex = EX[S.svc].map(id => { const e = SV[id]; const on = S.extras.includes(id); return `<div style="display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;border:1px solid var(--ln)">${e.img ? `<img src="${IMG(e.img)}" alt="" style="width:60px;height:60px;border-radius:12px;object-fit:cover">` : `<span style="width:60px;height:60px;border-radius:12px;background:${e.bg};flex:none"></span>`}<span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">${e.nome}</span><span style="display:block;font-size:13px;color:var(--mut)">+${durTxt(e.dur)} · ${money(e.preco)}</span></span><button class="tap add ${on ? 'on' : ''}" onclick="A.tog('${id}')">${on ? 'Adicionado' : 'Adicionar'}</button></div>`; }).join('');
+    const ex = EX[S.svc].map(id => { const e = SV[id]; const on = S.extras.includes(id); return `<div style="display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;border:1px solid var(--ln)">${e.img ? `<img src="${IMG(e.img)}" alt="" style="width:60px;height:60px;border-radius:12px;object-fit:cover">` : `<span style="width:60px;height:60px;border-radius:12px;background:${e.bg};flex:none"></span>`}<span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">${e.nome}</span><span style="display:block;font-size:13px;color:var(--mut)">+${durTxt(e.dur)} · ${priceTxt(id)}</span></span><button class="tap add ${on ? 'on' : ''}" onclick="A.tog('${id}')">${on ? 'Adicionado' : 'Adicionar'}</button></div>`; }).join('');
     sheet = `<div class="fadeIn" onclick="A.close()" style="position:absolute;inset:0;background:rgba(10,14,22,.5)"></div>
     <div class="sheetIn" style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:10px 20px max(24px,env(safe-area-inset-bottom))">
      <div style="width:40px;height:4px;border-radius:4px;background:#DAD5CA;margin:0 auto 16px"></div>
      <div style="font-size:12px;color:var(--mut);font-weight:500">${v.nome} adicionado</div>
      <h2 class="serif" style="margin:4px 0 14px;font-size:26px">Combina com sua ${v.nome.toLowerCase()}</h2>
      <div style="display:flex;flex-direction:column;gap:10px">${ex}</div>
-     <button class="tap btn pri" onclick="A.toProf()" style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;padding:0 20px"><span>Escolher profissional</span><span>${money(totals().total)}</span></button>
+     <button class="tap btn pri" onclick="A.toProf()" style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;padding:0 20px"><span>Escolher profissional</span><span style="font-size:14px">${totalTxt(totals())}</span></button>
      <button class="tap" onclick="A.skip()" style="margin-top:6px;width:100%;height:44px;border:none;background:transparent;font-size:14px;color:var(--mut)">Agora não</button>
     </div>`;
   }
@@ -313,12 +326,12 @@ function servico() {
 
 function prof() {
   const t = totals();
-  const cards = PROFS.filter(([id]) => prosOf(S.svc).includes(id)).map(([id, n, r]) => `<button class="tap up d2 card" onclick="A.prof('${id}')" style="padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:10px">${photo(id, null, 76, 'box-shadow:0 0 0 3px #fff,0 0 0 5px var(--a)')}<span style="font-size:15px;font-weight:600;color:var(--ink)">${n}</span><span style="font-size:12px;color:var(--mut);margin-top:-6px">${r}</span></button>`).join('');
+  const cards = PROFS.filter(([id]) => prosOf(S.svc).includes(id)).map(([id, n, r]) => `<button class="tap up d2 card" onclick="A.prof('${id}')" style="padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:10px">${photo(id, null, 76, 'box-shadow:0 0 0 3px #fff,0 0 0 5px var(--a)')}<span style="font-size:15px;font-weight:600;color:var(--ink)">${n}</span><span style="font-size:12px;color:var(--mut);margin-top:-6px">${r}</span><span style="font-size:15px;font-weight:600;color:var(--p);margin-top:-2px">${moneyS(priceOf(S.svc, id))}</span></button>`).join('');
   return `<div class="scroll" style="padding-bottom:40px;padding-top:env(safe-area-inset-top)">${topBar(2, "A.go('servico')")}
    <h1 class="serif h1 up" style="margin-bottom:4px">Quem vai te atender?</h1>
    <p class="up d1" style="margin:0 20px 16px;font-size:14px;color:var(--mut)">${t.names} · ${t.dur} min</p>
    <div style="padding:0 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-    <button class="tap up d1 card" onclick="A.prof(null)" style="border-style:dashed;border-color:#C9C2B3;padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:10px"><span style="width:76px;height:76px;border-radius:50%;background:var(--p);color:var(--a);display:flex;align-items:center;justify-content:center">${ic.star}</span><span style="font-size:15px;font-weight:600;color:var(--ink)">Primeiro disponível</span><span style="font-size:12px;color:var(--mut);margin-top:-6px">Mais horários</span></button>
+    <button class="tap up d1 card" onclick="A.prof(null)" style="border-style:dashed;border-color:#C9C2B3;padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:10px"><span style="width:76px;height:76px;border-radius:50%;background:var(--p);color:var(--a);display:flex;align-items:center;justify-content:center">${ic.star}</span><span style="font-size:15px;font-weight:600;color:var(--ink)">Primeiro disponível</span><span style="font-size:12px;color:var(--mut);margin-top:-6px">Mais horários</span><span style="font-size:13px;font-weight:600;color:var(--p);margin-top:-2px">${rangeTxt(S.svc)}</span>${rangeOf(S.svc)[0] !== rangeOf(S.svc)[1] ? '<span style="font-size:11px;color:var(--mut);margin-top:-8px;text-align:center;line-height:1.3">valor final conforme<br>quem atender</span>' : ''}</button>
     ${cards}
    </div></div>`;
 }
@@ -337,9 +350,9 @@ function horario() {
     return `<div id="dia${i}" style="margin:22px 20px 0;scroll-margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><span style="font-size:16px;font-weight:600">${i === 0 ? 'Hoje · ' : ''}${d[3]}</span>${i && sl.length ? `<span style="font-size:12px;color:#1E6B43;font-weight:600">${sl.length} ${sl.length > 1 ? 'horários' : 'horário'}</span>` : ''}</div>${body}</div>`;
   }).join('');
   const hero = first ? `<button class="tap up d1" onclick="A.pick(${first[0]},'${first[1]}')" style="margin:16px 20px 0;width:calc(100% - 40px);display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;border:none;background:var(--p);color:#fff;text-align:left"><span style="width:44px;height:44px;border-radius:14px;background:var(--a);color:#1B1405;display:flex;align-items:center;justify-content:center;flex:none">${ic.cal}</span><span style="flex:1"><span style="display:block;font-size:12px;opacity:.75">Próximo horário disponível</span><span style="display:block;font-size:17px;font-weight:600;margin-top:2px">${DAYS[first[0]][2]} às ${first[1]}</span></span><span style="font-size:13px;font-weight:600;color:var(--a)">Reservar</span></button>` : '';
-  const foot = S.time ? `<div class="foot sheetIn"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:10px"><span>${DAYS[S.day][2]} às ${S.time}</span><span>${t.dur} min</span></div><button class="tap btn pri" onclick="A.go('revisao')">Revisar agendamento</button></div>` : '';
+  const foot = S.time ? `<div class="foot sheetIn"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:10px"><span>${DAYS[S.day][2]} às ${S.time} · ${t.dur} min</span><span style="font-weight:600;color:var(--ink)">${totalTxt(t)}</span></div><button class="tap btn pri" onclick="A.go('revisao')">Revisar agendamento</button></div>` : '';
   return `<div class="scroll" style="padding-bottom:150px;padding-top:env(safe-area-inset-top)">${topBar(3, prosOf(S.svc).length === 1 ? "A.go('servico')" : "A.go('prof')")}
-   <div class="up card" style="margin:18px 20px 0;display:flex;align-items:center;gap:12px;border-radius:16px;padding:10px 12px">${profPhoto(40, 'transform:scale(1)')}<span style="flex:1;font-size:13px;color:#2A2E36"><span style="display:block;font-weight:600">${p ? p[1] : 'Primeiro disponível'}</span>${t.names} · ${t.dur} min</span></div>
+   <div class="up card" style="margin:18px 20px 0;display:flex;align-items:center;gap:12px;border-radius:16px;padding:10px 12px">${profPhoto(40, 'transform:scale(1)')}<span style="flex:1;font-size:13px;color:#2A2E36"><span style="display:block;font-weight:600">${p ? p[1] : 'Primeiro disponível'}</span>${t.names} · ${t.dur} min</span><span style="font-size:14px;font-weight:600;color:var(--p);white-space:nowrap">${totalTxt(t)}</span></div>
    <h1 class="serif h1 up d1" style="margin:20px 20px 0">Quando fica bom?</h1>
    ${hero}
    <div class="hs up d2" style="display:flex;gap:8px;padding:16px 20px 2px">${strip}</div>
@@ -352,12 +365,12 @@ function horario() {
 function revisao() {
   const p = profInfo(); const t = totals(); const base = SV[S.svc]; const promo = promoOf(base);
   const pl = plan(); const free = S.time ? freeMin(S.time) : 999; const clash = pl ? pl.clash : false; const pros = pl ? [...new Set(pl.items.map(x => x.pro))] : [];
-  const lines = chosen().map((v, i) => {
+  const lines = priced().map((v, i) => {
     const id = i === 0 ? null : S.extras[i - 1];
     return `<div class="${S.lastAdd && (S.lastAdd === id || (i === 0 && S.lastAdd === 'combo')) ? 'pulse' : ''}" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F0ECE4">
      <img src="${IMG(v.img)}" alt="" style="width:44px;height:44px;border-radius:12px;object-fit:cover">
-     <span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">${v.nome}${v.promo ? ' <span style="font-size:10px;font-weight:600;padding:2px 7px;border-radius:8px;background:var(--a);color:#1B1405;vertical-align:2px">PROMO</span>' : ''}</span><span style="font-size:12px;color:var(--mut)">${durTxt(v.dur)}</span></span>
-     <span style="text-align:right">${v.de ? `<span style="display:block;font-size:12px;color:var(--mut);text-decoration:line-through">${money(v.de)}</span>` : ''}<span style="font-size:15px;font-weight:600">${money(v.preco)}</span></span>
+     <span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">${v.nome}${v.promo ? ' <span style="font-size:10px;font-weight:600;padding:2px 7px;border-radius:8px;background:var(--a);color:#1B1405;vertical-align:2px">PROMO</span>' : ''}</span><span style="font-size:12px;color:var(--mut)">${durTxt(v.dur)}${v.pro ? ' · com ' + pName(v.pro) : ''}</span></span>
+     <span style="text-align:right">${v.de ? `<span style="display:block;font-size:12px;color:var(--mut);text-decoration:line-through">${money(v.de)}</span>` : ''}<span style="font-size:15px;font-weight:600">${v.exato ? money(v.preco) : moneyS(v.preco) + ' a ' + moneyS(v.max)}</span></span>
      ${id ? `<button class="tap" aria-label="Remover" onclick="A.tog('${id}')" style="width:30px;height:30px;border-radius:50%;border:1px solid #DDD7CA;background:#fff;color:var(--mut);font-size:16px;line-height:1">×</button>` : (v.promo ? `<button class="tap" aria-label="Desfazer combo" onclick="A.combo()" style="width:30px;height:30px;border-radius:50%;border:1px solid #DDD7CA;background:#fff;color:var(--mut);font-size:16px;line-height:1">×</button>` : '<span style="width:30px"></span>')}
     </div>`; }).join('');
   const promoCard = promo && !S.combo ? `<div class="up d2" style="margin-top:22px;border-radius:24px;overflow:hidden;position:relative;background:#16181D;color:#fff">
@@ -366,7 +379,7 @@ function revisao() {
      <div style="padding:16px 18px 18px"><div class="serif" style="font-size:24px;line-height:1.15">${promo.nome}</div><div style="font-size:13px;opacity:.7;margin-top:4px">Válido até 31/12 · ${promo.dur} min no total</div>
       <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:14px"><div><span style="font-size:13px;opacity:.6;text-decoration:line-through">${money(promo.de)}</span><div style="font-size:26px;font-weight:600;color:var(--a)">${money(promo.preco)}</div><span style="font-size:12px;color:#9FE1CB">Você economiza ${money(promo.de - promo.preco)}</span></div>
       <button class="tap btn gold" style="width:auto;height:48px;padding:0 18px" onclick="A.combo()">Quero o combo</button></div></div></div>` : '';
-  const sug = sugOf(S.svc).map(id => { const e = SV[id]; const on = S.extras.includes(id); return `<button class="tap" onclick="A.tog('${id}')" style="flex:none;width:140px;border:none;padding:0;background:transparent;text-align:left"><span style="display:block;position:relative;height:120px;border-radius:18px;overflow:hidden"><img src="${IMG(e.img)}" alt="" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;transition:all .2s;${on ? 'background:var(--p);color:#fff' : 'background:#fff;color:var(--p)'}">${on ? '✓' : '+'}</span></span><span style="display:block;font-size:14px;font-weight:600;margin-top:8px;color:var(--ink)">${e.nome}</span><span style="font-size:12px;color:var(--mut)">+${durTxt(e.dur)} · ${money(e.preco)}</span></button>`; }).join('');
+  const sug = sugOf(S.svc).map(id => { const e = SV[id]; const on = S.extras.includes(id); return `<button class="tap" onclick="A.tog('${id}')" style="flex:none;width:140px;border:none;padding:0;background:transparent;text-align:left"><span style="display:block;position:relative;height:120px;border-radius:18px;overflow:hidden"><img src="${IMG(e.img)}" alt="" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;transition:all .2s;${on ? 'background:var(--p);color:#fff' : 'background:#fff;color:var(--p)'}">${on ? '✓' : '+'}</span></span><span style="display:block;font-size:14px;font-weight:600;margin-top:8px;color:var(--ink)">${e.nome}</span><span style="font-size:12px;color:var(--mut)">+${durTxt(e.dur)} · ${priceTxt(id)}</span></button>`; }).join('');
   const warn = clash ? `<div class="up" style="margin-top:14px;padding:14px 16px;border-radius:18px;background:#FBE9E7;color:#7A2414">
      <div style="font-size:15px;font-weight:600">Esse horário não comporta tudo</div><div style="font-size:13px;line-height:1.5;margin-top:4px">Não conseguimos encaixar ${pl ? pl.items.map(x => SV[x.sid].nome.toLowerCase()).join(', ') : ''} a partir das ${S.time}: a visita tem ${t.dur} min e só há ${free} min até o fim do turno. Veja horários em que todos estão livres.</div>
      <div style="display:flex;gap:8px;margin-top:12px"><button class="tap ghost on" style="flex:1;background:#7A2414;border-color:#7A2414" onclick="A.reTime()">Ver horários</button><button class="tap ghost" style="flex:1" onclick="A.undoLast()">Desfazer</button></div></div>` : '';
@@ -377,8 +390,8 @@ function revisao() {
   }
   if (S.sheetX === 'catalogo') {
     const cats = CATS.map(([c]) => `<button class="tap chip ${S.catX === c ? 'on' : ''}" onclick="A.catX('${c}')">${c}</button>`).join('');
-    const items = Object.entries(SV).filter(([id, v]) => v.cat === S.catX && id !== S.svc).map(([id, v]) => { const on = S.extras.includes(id); return `<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #F0ECE4"><img src="${IMG(v.img)}" alt="" style="width:54px;height:54px;border-radius:12px;object-fit:cover"><span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">${v.nome}</span><span style="font-size:13px;color:var(--mut)">${durTxt(v.dur)} · ${money(v.preco)}</span></span><button class="tap add ${on ? 'on' : ''}" onclick="A.tog('${id}')">${on ? 'Adicionado' : 'Adicionar'}</button></div>`; }).join('') || '<p style="color:var(--mut);font-size:14px">Você já escolheu este serviço.</p>';
-    sh = sheetWrap(`<h2 class="serif" style="margin:0 0 12px;font-size:26px">Todos os serviços</h2><div class="hs" style="display:flex;gap:8px;margin:0 -20px 8px;padding:0 20px 4px">${cats}</div><div style="max-height:46vh;overflow-y:auto">${items}</div><button class="tap btn pri" style="margin-top:14px" onclick="A.closeSheet()">Pronto · ${money(t.total)}</button>`);
+    const items = Object.entries(SV).filter(([id, v]) => v.cat === S.catX && id !== S.svc).map(([id, v]) => { const on = S.extras.includes(id); return `<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #F0ECE4"><img src="${IMG(v.img)}" alt="" style="width:54px;height:54px;border-radius:12px;object-fit:cover"><span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">${v.nome}</span><span style="font-size:13px;color:var(--mut)">${durTxt(v.dur)} · ${priceTxt(id)}</span></span><button class="tap add ${on ? 'on' : ''}" onclick="A.tog('${id}')">${on ? 'Adicionado' : 'Adicionar'}</button></div>`; }).join('') || '<p style="color:var(--mut);font-size:14px">Você já escolheu este serviço.</p>';
+    sh = sheetWrap(`<h2 class="serif" style="margin:0 0 12px;font-size:26px">Todos os serviços</h2><div class="hs" style="display:flex;gap:8px;margin:0 -20px 8px;padding:0 20px 4px">${cats}</div><div style="max-height:46vh;overflow-y:auto">${items}</div><button class="tap btn pri" style="margin-top:14px" onclick="A.closeSheet()">Pronto · ${totalTxt(t)}</button>`);
   }
   return `<div class="scroll" style="padding:calc(18px + env(safe-area-inset-top)) 20px 150px">
    <button class="back tap" aria-label="Voltar" onclick="A.go('horario')">${ic.back}</button>
@@ -390,13 +403,13 @@ function revisao() {
        <span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:600">${SV[x.sid].nome}</span><span style="display:block;font-size:12px;color:var(--mut)">com ${pName(x.pro)}${x.why === 'unico' ? ' · única profissional' : x.why === 'sugerido' ? ' · livre nesse horário' : ''}</span></span>
        ${x.swap && x.why !== 'mesmo' ? `<button class="tap ghost" style="height:34px;padding:0 12px;font-size:12px" onclick="A.trocar('${x.sid}')">Trocar</button>` : ''}</div>`).join('')}
      ${pl.reordered ? '<p style="margin:6px 0 8px;font-size:12px;color:var(--mut)">Invertemos a ordem para todos os profissionais estarem livres.</p>' : ''}</div>` : ''}
-   <div class="up d1 card" style="margin-top:14px;padding:4px 16px">${lines}<div style="display:flex;justify-content:space-between;padding:14px 0 10px;font-size:17px;font-weight:600"><span>Total</span><span id="totalVal" data-to="${t.total}">${money(t.total)}</span></div></div>
+   <div class="up d1 card" style="margin-top:14px;padding:4px 16px">${lines}<div style="display:flex;justify-content:space-between;padding:14px 0 10px;font-size:17px;font-weight:600"><span>Total</span><span id="totalVal" data-to="${t.total}">${totalTxt(t)}</span></div>${t.exato ? '<div style="display:flex;gap:8px;align-items:center;padding:0 0 12px;font-size:12px;color:#1E6B43"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Valor confirmado para este agendamento</div>' : ''}</div>
    ${warn}${promoCard}
    <div class="up d3" style="margin-top:24px"><div style="font-size:17px;font-weight:600;margin-bottom:12px">Combina com sua visita</div><div class="hs" style="display:flex;gap:12px;margin:0 -20px;padding:0 20px">${sug}</div></div>
    <button class="tap up d4" onclick="A.catalogo()" style="margin-top:18px;width:100%;height:52px;border-radius:16px;border:1px solid #DDD7CA;background:#fff;font-size:15px;font-weight:600;color:var(--p)">Ver todos os serviços</button>
    <p class="up d5" style="font-size:13px;color:var(--mut);margin:16px 4px 0;line-height:1.5">Você pode cancelar ou remarcar pelo app até [X] horas antes.</p>
   </div>
-  <div class="foot" style="z-index:5">${clash ? `<button class="tap btn" style="background:#E4DFD4;color:#5E6470" onclick="A.reTime()">Escolha outro horário para confirmar</button>` : `<button class="tap btn gold" style="height:56px;font-size:16px" onclick="A.go('ok')">Confirmar agendamento · ${money(t.total)}</button>`}</div>${sh}`;
+  <div class="foot" style="z-index:5">${clash ? `<button class="tap btn" style="background:#E4DFD4;color:#5E6470" onclick="A.reTime()">Escolha outro horário para confirmar</button>` : `<button class="tap btn gold" style="height:56px;font-size:16px" onclick="A.go('ok')">Confirmar agendamento · ${totalTxt(t)}</button>`}</div>${sh}`;
 }
 
 function ok() {
@@ -404,7 +417,7 @@ function ok() {
   return `<div style="position:absolute;inset:0;padding:0 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--p);color:#fff">
    <div style="width:112px;height:112px;border-radius:50%;background:var(--a);display:flex;align-items:center;justify-content:center;animation:pop .6s cubic-bezier(.2,.9,.3,1.3) both">${ic.check}</div>
    <h1 class="serif up d2" style="margin:28px 0 8px;font-size:34px">Está marcado</h1>
-   <p class="up d3" style="margin:0;font-size:16px;opacity:.85;line-height:1.5">${chosen().map(v => v.nome).join(' + ')} com ${p ? p[1] : 'o primeiro disponível'}<br>${DAYS[S.day][2]} às ${S.time}</p>
+   <p class="up d3" style="margin:0;font-size:16px;opacity:.85;line-height:1.5">${chosen().map(v => v.nome).join(' + ')} com ${p ? p[1] : 'o primeiro disponível'}<br>${DAYS[S.day][2]} às ${S.time}<br><b>${totalTxt(totals())}</b></p>
    <button class="tap btn up d4" style="margin-top:34px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff">Adicionar ao calendário</button>
    <button class="tap btn up d5" onclick="A.finish()" style="margin-top:10px;background:#fff;color:var(--ink)">Voltar ao início</button>
   </div>`;
